@@ -364,6 +364,9 @@ def test_german_capitalized_words_are_not_verbs(monkeypatch):
 
 def test_cyrillic_layout_keys_act_as_latin(monkeypatch):
     """Russian layout: о is j, а is f; but the character after f stays as typed."""
+    from lexis.tui import layout
+
+    monkeypatch.setattr(layout, "table", lambda: dict(layout.FALLBACK))  # ЙЦУКЕН, not this Mac's
     app, asked, _ = _app_with(monkeypatch, None)
     _run(app, "ctrl+l", "у", "н", "н")  # у = e (to the end of "parler"), н н = yy
     assert [t for k, t in asked if k == "clipboard"] == ["parler verbe intransitif"]
