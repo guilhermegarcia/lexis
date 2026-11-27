@@ -85,6 +85,12 @@ counts included (`3w`, `2j`, `3yy`):
 | `yiw` `yaw` `yiW` `yaW` | yank the word (`a`: with the spaces after it) |
 | `yy` / `Y` | yank the line |
 
+With a Russian (ЙЦУКЕН) keyboard layout active, the keys still work: a
+Cyrillic letter counts as the Latin key in the same place (`о` is `j`, `л` is
+`k`, `П` is `G`), and `.` (where `/` sits) goes back to the search box. Text you
+type in the search box stays Cyrillic. After `f`/`t`, the
+character to find is taken as typed, so you can find a Cyrillic letter.
+
 Many terminals send `Ctrl-h` as Backspace, so Backspace also moves to the
 dictionary list (except in the search box, where it deletes).
 

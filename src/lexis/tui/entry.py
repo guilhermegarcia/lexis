@@ -78,6 +78,11 @@ class EntryView(Static, can_focus=True):
         self.update(text)
 
     @property
+    def raw_keys(self) -> bool:
+        """True while f/F/t/T waits for its character: keep it as typed (Cyrillic too)."""
+        return self.prefix in CHAR_MOTIONS
+
+    @property
     def has_entry(self) -> bool:
         return self.buffer is not None
 

@@ -11,7 +11,7 @@ import subprocess
 import time
 
 from rich.text import Text
-from textual import on, work
+from textual import events, on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.command import CommandPalette
@@ -24,6 +24,7 @@ from textual.widgets.option_list import Option
 from .. import AUTHOR, NAME, WEBSITE, __version__, dcs, link, search
 from ..render import render_record
 from .entry import EntryView
+from .layout import latin
 
 CHORD_TIMEOUT = 0.8  # seconds allowed between the two keys of gg / yy
 DEBOUNCE = 0.2
@@ -413,6 +414,18 @@ class LexisApp(App):
             subprocess.run(["pbcopy"], input=text.encode(), check=False)
         else:
             self.copy_to_clipboard(text)
+
+    # ------------------------------------------------------------ keyboard layout
+    async def on_event(self, event) -> None:
+        """Cyrillic layout: a command key acts as the Latin key in its place (о = j).
+
+        Text stays as typed: in the search box, and wherever a widget asks for the
+        next character itself (raw_keys: Lexis's f/t). See layout.py.
+        """
+        if (isinstance(event, events.Key) and not isinstance(self.focused, Input)
+                and not getattr(self.focused, "raw_keys", False)):
+            event = latin(event) or event
+        await super().on_event(event)
 
     def check_action(self, action: str, parameters: tuple) -> bool | None:
         if isinstance(self.screen, QuitScreen):

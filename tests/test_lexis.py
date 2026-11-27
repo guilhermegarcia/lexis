@@ -360,3 +360,18 @@ def test_german_capitalized_words_are_not_verbs(monkeypatch):
     monkeypatch.setattr(link, "conj_command", lambda: "/bin/conj")
     monkeypatch.setattr(link.subprocess, "run", lambda *a, **k: pytest.fail("conj should not be asked"))
     assert link.verb("Haus", ("de", "en")) is None
+
+
+def test_cyrillic_layout_keys_act_as_latin(monkeypatch):
+    """Russian layout: о is j, а is f; but the character after f stays as typed."""
+    app, asked, _ = _app_with(monkeypatch, None)
+    _run(app, "ctrl+l", "у", "н", "н")  # у = e (to the end of "parler"), н н = yy
+    assert [t for k, t in asked if k == "clipboard"] == ["parler verbe intransitif"]
+    from lexis.tui.buffer import Buffer
+
+    finds = []
+    original = Buffer.move
+    monkeypatch.setattr(Buffer, "move", lambda self, m, n=1, c="": finds.append((m, c)) or original(self, m, n, c))
+    app, _, _ = _app_with(monkeypatch, None)
+    _run(app, "ctrl+l", "а", "о")  # а = f; then о is the character to find, not j
+    assert ("f", "о") in finds
