@@ -182,6 +182,7 @@ def test_in_language_falls_back_on_everything():
 @pytest.mark.parametrize("word,base", [
     ("se lever", ["lever"]), ("s'en aller", ["aller"]), ("levantarse", ["levantar"]),
     ("levantar-se", ["levantar"]), ("alzarsi", ["alzare"]), ("andarsene", ["andare"]),
+    ("sich freuen", ["freuen"]), ("sich anziehen", ["anziehen"]),
     ("parler", []),
 ])
 def test_pronominals_fall_back_on_the_base_verb(word, base):

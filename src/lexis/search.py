@@ -1,7 +1,7 @@
 """Lookups across dictionaries, with a fallback for pronominal verbs.
 
 Apple's dictionaries resolve inflected forms themselves (parlerions → parler),
-but not pronominal citation forms: "se lever" and "levantarse" find nothing,
+but not pronominal citation forms: "se lever", "levantarse" and "sich freuen" find nothing,
 while "lever" and "levantar" do. When a query finds nothing, it is retried
 without the pronoun.
 """
@@ -13,6 +13,7 @@ import re
 from . import dcs
 
 _PRONOMINAL = [
+    (re.compile(r"(?i)^sich\s+(.+)$"), r"\1"),                          # de: sich freuen
     (re.compile(r"(?i)^(?:se\s+|s['’]\s*)(?:en\s+)?(.+)$"), r"\1"),  # fr: se lever, s'en aller
     (re.compile(r"(?i)^(\w+)-se$"), r"\1"),                          # pt: levantar-se
     (re.compile(r"(?i)^(\w+)rsene$"), r"\1re"),                      # it: andarsene
