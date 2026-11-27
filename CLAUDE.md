@@ -127,7 +127,10 @@ ones); regenerate both after visible UI changes.
   verb.", in the French–English dictionary it finds English *chat*.
 - `CONJ_FROM_LEXIS` / `LEXIS_FROM_CONJ` = "lang:lemma": going back to the verb you came
   from exits instead of nesting a third app. conj's side is `conj/link.py` (key `D`,
-  runs `lexis --lang LANG LEMMA`).
+  runs `lexis --lang LANG LEMMA`). `--lang` never falls back on other languages (comer
+  would match the English noun in a German–English dictionary): with no dictionary in
+  that language, `-p`/`-l` exit with `missing_language_message` and the TUI shows it as
+  its `notice` (user's call, 2026-11-27).
 - `C` is hidden (check_action False) when `conj` isn't on PATH.
 - Pronominal fallback (`search.base_forms`): Apple's dictionaries resolve inflected
   forms (parlerions → parler) but not "se lever"/"levantarse"; those are retried as the

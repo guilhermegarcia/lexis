@@ -18,15 +18,27 @@ def pick(dictionaries: list[dcs.Dictionary], wanted: list[str] | None) -> list[d
             if any(k in f"{d.short_name}\n{d.name}\n{d.identifier}".casefold() for k in keys)]
 
 
-def in_language(dictionaries: list[dcs.Dictionary], lang: str) -> list[dcs.Dictionary]:
-    """The dictionaries whose guessed languages include `lang`; all of them if none do.
+LANGUAGE_NAMES = {
+    "en": "English", "fr": "French", "it": "Italian", "es": "Spanish", "pt": "Portuguese",
+    "de": "German", "ru": "Russian", "nl": "Dutch", "sv": "Swedish", "pl": "Polish",
+}
 
-    Used by Conjugo's D key. Falling back on everything keeps a lookup from
-    failing just because a dictionary's language couldn't be guessed.
+
+def in_language(dictionaries: list[dcs.Dictionary], lang: str) -> list[dcs.Dictionary]:
+    """The dictionaries whose guessed languages include `lang` (empty if none do).
+
+    Used by Conjugo's D key. No fallback on other dictionaries: with no Spanish
+    dictionary enabled, a Spanish verb would only find look-alikes in other
+    languages (comer: the English noun "comer"). The caller says what's missing.
     """
     lang = lang.lower()
-    matching = [d for d in dictionaries if lang in d.languages]
-    return matching or dictionaries
+    return [d for d in dictionaries if lang in d.languages]
+
+
+def missing_language_message(lang: str) -> str:
+    name = LANGUAGE_NAMES.get(lang.lower(), lang)
+    return (f"No {name} dictionary is enabled. Turn one on in Dictionary.app → Settings "
+            "(Lexis shows the dictionaries enabled there).")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -47,7 +59,7 @@ def main(argv: list[str] | None = None) -> None:
                     help="only dictionaries whose name or identifier contains NAME (repeatable)")
     ap.add_argument("-L", "--lang", metavar="CODE",
                     help="only dictionaries in this language (fr, en, pt…), guessed from their "
-                         "identifiers; all of them if none matches")
+                         "identifiers; says so if none is enabled")
     ap.add_argument("-l", "--list", action="store_true", help="list the enabled dictionaries")
     args = ap.parse_args(argv)
     query = " ".join(args.words).strip()
@@ -59,10 +71,15 @@ def main(argv: list[str] | None = None) -> None:
     dictionaries = pick(enabled, args.dict)
     if args.dict and not dictionaries:
         sys.exit(f"no enabled dictionary matches {', '.join(map(repr, args.dict))} (see lexis --list)")
+    notice = None
     if args.lang:
         dictionaries = in_language(dictionaries, args.lang)
+        if not dictionaries:
+            notice = missing_language_message(args.lang)
 
     if args.list:
+        if notice:
+            sys.exit(notice)
         for d in dictionaries:
             print(f"{d.short_name}\t{d.name}\t{d.identifier}")
         return
@@ -73,9 +90,11 @@ def main(argv: list[str] | None = None) -> None:
 
     if not args.plain and sys.stdout.isatty():
         from .tui.app import LexisApp
-        LexisApp(dictionaries, query=query).run()
+        LexisApp(dictionaries, query=query, notice=notice).run()
         return
 
+    if notice and not args.json:
+        sys.exit(notice)
     if not query:
         ap.error("--plain needs a word")
     from rich.console import Console

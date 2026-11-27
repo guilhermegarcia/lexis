@@ -147,7 +147,9 @@ uv tool install git+https://github.com/guilhermegarcia/conj
   opens *parler*, with that form highlighted. If the word isn't a verb, Lexis
   says "Not a verb."
 - In Conjugo, `D` opens Lexis on the current verb, limited to dictionaries in
-  the verb's language.
+  the verb's language. If none is enabled (no Spanish dictionary, say), Lexis
+  says so and how to turn one on, rather than showing look-alikes from other
+  languages.
 - The second app runs in the same terminal while the first waits. Quitting it
   (`q`) brings you back to where you were.
 - `C` and `D` on the verb you came from go back instead of opening another

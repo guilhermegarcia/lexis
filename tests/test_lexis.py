@@ -170,13 +170,40 @@ def test_languages_from_identifiers():
     assert languages_of("com.apple.dictionary.AppleDictionary") == ()
 
 
-def test_in_language_falls_back_on_everything():
-    from lexis.cli import in_language
+def test_in_language_never_falls_back_on_other_languages():
+    from lexis.cli import in_language, missing_language_message
 
     ds = [fake("French", "Multi", "com.apple.dictionary.fr.Multi"),
           fake("American English", "NOAD", "com.apple.dictionary.NOAD")]
     assert in_language(ds, "FR") == ds[:1]
-    assert in_language(ds, "xx") == ds
+    assert in_language(ds, "es") == []  # no look-alikes from other languages (comer)
+    assert missing_language_message("es").startswith("No Spanish dictionary is enabled.")
+
+
+@needs_mac
+def test_missing_language_is_reported(capsys):
+    from lexis.cli import main
+
+    with pytest.raises(SystemExit) as stop:
+        main(["-p", "--lang", "xx", "hablar"])
+    assert "No xx dictionary is enabled" in str(stop.value)
+
+
+def test_tui_says_which_language_is_missing(monkeypatch):
+    import asyncio
+
+    from lexis.tui.app import LexisApp
+
+    async def run():
+        app = LexisApp([], query="hablar", notice="No Spanish dictionary is enabled. Turn one on.")
+        async with app.run_test(size=(100, 30)) as pilot:
+            await pilot.pause(0.4)
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            return str(app.query_one("#entry").render()), str(app.query_one("#sidehelp").render())
+    entry, side = asyncio.run(run())
+    assert "No Spanish dictionary is enabled" in entry
+    assert "no dictionary in this language" in side
 
 
 @pytest.mark.parametrize("word,base", [

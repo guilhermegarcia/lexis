@@ -107,9 +107,11 @@ class LexisApp(App):
         Binding("ctrl+q", "hard_quit", "Quit", show=False, priority=True),
     ]
 
-    def __init__(self, dictionaries: list[dcs.Dictionary], query: str = "") -> None:
+    def __init__(self, dictionaries: list[dcs.Dictionary], query: str = "",
+                 notice: str | None = None) -> None:
         super().__init__()
         self.initial = query
+        self.notice = notice  # why there are no dictionaries (no Spanish one enabled...)
         self.dictionaries = dictionaries
         self.word = ""
         self.hits: list[tuple[dcs.Dictionary, list[dcs.Record]]] = []
@@ -178,7 +180,7 @@ class LexisApp(App):
     def _update_sidehelp(self) -> None:
         total = len(self.dictionaries)
         if not total:
-            msg = "[dim]no dictionaries[/dim]"
+            msg = "[dim]no dictionary in this language[/dim]" if self.notice else "[dim]no dictionaries[/dim]"
         elif not self.word:
             msg = f"[dim]{total} dictionaries enabled[/dim]"
         elif not self.hits:
@@ -241,7 +243,8 @@ class LexisApp(App):
             if word:
                 self._show_page(welcome=False)
                 self.query_one("#dict-title", Static).update("")
-                self.query_one("#entry", EntryView).set_message(Text(f"No entries for “{word}”.", style="dim"))
+                message = self.notice or f"No entries for “{word}”."
+                self.query_one("#entry", EntryView).set_message(Text(message, style="dim" if not self.notice else ""))
             else:
                 self._show_page(welcome=True)
             return
