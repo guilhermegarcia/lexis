@@ -1,0 +1,79 @@
+Screen {
+    layout: vertical;
+}
+
+#top {
+    height: 3;
+    padding: 0 1;
+}
+
+#brand {
+    width: auto;
+    padding: 1 2 0 1;
+    color: $accent;
+    text-style: bold;
+}
+
+#search {
+    width: 1fr;
+}
+
+#body {
+    height: 1fr;
+}
+
+#side {
+    width: 34;  /* conj uses 30; "American English Thesaurus" + a hit count needs 34 */
+    border-right: tall $panel;
+}
+
+#results {
+    height: 1fr;
+    border: none;
+}
+
+#results:focus {
+    background: $boost;
+}
+
+#sidehelp {
+    height: 1;
+    padding: 0 1;
+}
+
+#main {
+    width: 1fr;
+    padding: 0 2;
+}
+
+#main:focus, #main:focus-within {
+    background: $boost;
+}
+
+#dict-title {
+    padding: 1 0 0 0;
+    color: $accent;
+    text-style: bold;
+    border-bottom: solid $accent 40%;
+}
+
+#entry {
+    padding: 1 0;
+}
+
+#welcome {
+    padding: 1 2;
+}
+
+QuitScreen {
+    align: center middle;
+    background: $background 60%;
+}
+
+#quit-dialog {
+    width: auto;
+    height: auto;
+    padding: 1 3;
+    border: round $accent;
+    background: $surface;
+}

@@ -1,0 +1,137 @@
+# lexis: notes for Claude
+
+**Lexis** (command `lexis`, package/repo `lexis`), by Guilherme D. Garcia: a terminal
+front end (Textual TUI plus `-p` plain and `-j` JSON CLI) for the dictionaries enabled in
+macOS Dictionary.app. The display name and author live in `lexis/__init__.py` (`NAME`,
+`AUTHOR`); the README credits Claude Code. Sister project: Conjugo (`~/Repos/conj`),
+whose keys, layout and repo style Lexis copies on purpose. When conj's TUI conventions
+change, mirror them here.
+
+`docs/screenshot.svg` (demo entry "lexis" with the entry cursor, 140×40) and `docs/help.svg`
+(home page, 110×32) come from `scripts/screenshots.py` (demo dictionaries, never real
+ones); regenerate both after visible UI changes.
+
+## Commands
+
+- `uv run pytest -q`: tests. Rendering tests use hand-written XHTML; the
+  DictionaryServices and JSON tests run on macOS only.
+- `uv run lexis -p <word>`: the quickest way to check output by eye.
+- `uv run python scripts/screenshots.py`: regenerate `docs/*.svg`.
+- `uv tool install --reinstall .`: refresh the global `lexis` after changes.
+- `lexis --json` (`cli.print_json`) is the contract for editor plugins: keys `found`,
+  `query`, `entries[{dictionary, short_name, id, headword, text, html}]`. Keep them stable.
+
+## Decisions (don't relitigate without reason)
+
+- **No dictionary content in the repo, ever, including screenshots, README examples and
+  notes.** The user explicitly wants no copyright issues. Entries are read at run time
+  from the user's own system dictionaries. Test fixtures are hand-written fake entries
+  ("blorp"). `scripts/screenshots.py` runs the real TUI on `DemoDictionary` objects with
+  entries written in that script; never screenshot a real dictionary. Before publishing,
+  grep the repo (and `git log -p`) for real entry text. Dictionary *names* and
+  identifiers are fine (nominative use). The README's "Dictionary content and copyright"
+  section states the position; keep it accurate.
+- **Private API.** `dcs.py` dlopens
+  `/System/Library/Frameworks/CoreServices.framework/Frameworks/DictionaryServices.framework/DictionaryServices`.
+  Its symbols live in the dyld shared cache, so `nm` shows nothing, but ctypes finds them.
+  Used: `DCSGetActiveDictionaries` (enabled dictionaries in the user's order; the
+  network-backed Wikipedia is not in it), `DCSDictionaryGet{Name,ShortName,Identifier}`,
+  `DCSCopyRecordsForSearchString(dict, CFString, NULL, NULL)`, `DCSRecordGetHeadword`,
+  `DCSRecordCopyData(rec, version)` (0–2 XHTML, 3 plain text). The public
+  `DCSCopyTextDefinition` is the `-p` fallback; its range argument is a `CFRange` struct
+  passed by value (a ctypes Structure, not an array).
+- **CF ownership:** `Copy*`/`Create*` results are released (`_take_str`, `CFRelease`);
+  `Get*` results are borrowed. Dictionaries are `CFRetain`ed because they outlive the
+  borrowed array. Getting this wrong leaks or double-frees.
+- The dictionary bundles are MobileAssets under
+  `/System/Library/AssetsV2/com_apple_MobileAsset_DictionaryServices_dictionary3macOS/`
+  (`Body.data` is a compressed private format). Use the API, not the files.
+- Active list prefs: `defaults read com.apple.DictionaryServices DCSActiveDictionaries`.
+
+## Rendering (`render.py`)
+
+- Layout comes from the bundles' `DefaultStyle.css` convention: classes matching
+  `x_x[dho]<N>` (and `…sub`) are `display:block`. Each starts a new line, indented by the
+  number of block ancestors. The first sub-sense after a sense number (`t_first` without
+  `hasSn`) stays inline, as in Dictionary.app.
+- Semantic classes map to styles in `STYLES` (`hw`, `ph`, `pos`, `sn`, `df`, `ex`, `syn`,
+  `trans`…). `gp` spans are punctuation glue: dim unless another class matched.
+- ElementTree puts the text after a child in `child.tail`, which belongs to the *parent*:
+  it gets the parent's style.
+- Adjacent spans often both carry a separating space; `_Builder.ends_space` collapses
+  them. Don't call `Text.plain` per append: quadratic on long entries ("run" is ~100 KB).
+- XHTML that won't parse falls back on the plain-text version.
+
+## TUI (`tui/app.py`)
+
+- Copied from conj's `tui/app.py`: same bindings, `check_action` guard (while the search
+  Input has focus only `TYPING_ACTIONS` fire, so letters stay typeable), `gg`/`yy` chords
+  by hand (`_second_of`, 0.8 s), `QuitScreen`, live theme-picker preview, `tokyo-night`.
+- **Deliberate difference from conj:** Enter / Esc / `lexis WORD` focus the dictionary list
+  (`_focus_list`), not the entry: users switch dictionaries more than they scroll one entry
+  (user's call, 2026-11-27). The footer shows `h/l` and `j/k` (one entry per pair via
+  `key_display`). Textual hides printable bindings from the footer while the Input has focus.
+- Footer: `Footer(compact=True, show_command_palette=False)`; `H` and `Ctrl-p` only on the
+  help page. Same as conj, whose longer key list must fit 80 columns.
+- The sidebar lists only dictionaries with hits; `_show_hits` keeps the same dictionary
+  selected across lookups. Lookups run in a thread worker (`exclusive=True`), debounced.
+- Test headlessly with `App.run_test()` + Pilot. Stub `app._to_clipboard` in tests, or
+  `yy` overwrites the real clipboard.
+
+## Entry cursor (`tui/buffer.py`, `tui/entry.py`)
+
+- `Buffer` is pure (no Textual) and unit-tested: the entry `Text` is wrapped to the
+  pane width; the cursor is an **offset into the unwrapped plain text**, so a re-wrap
+  never moves it and yanks copy original text. `starts[row]` maps screen lines to offsets
+  (found by searching the plain text, since wrapping drops spaces at breaks).
+- Motions are targets: `Buffer.target(motion, count, char)`; moving goes there, and `y`
+  yanks `span()` from the cursor to there with vim's INCLUSIVE / LINEWISE sets, so every
+  motion composes with `y`. "Line" is the logical line (0 ^ _ $ f t yy), except j/k,
+  which move by screen line (gj/gk). `w` with no next word goes to the end (vim; makes
+  `yw` on the last word work). A failed f/t yanks nothing.
+- `EntryView.on_key` runs before the widget's bindings: after f/F/t/T it consumes the next
+  key as the character to find (so "fw" doesn't also fire w). Counts accumulate in
+  `count`; `0` is a motion unless it continues a count; `3yw` multiplies `op_count`.
+- Token scans must start at a whitespace boundary (`_scan_from`): a regex started inside
+  a word splits it ("blorp" from offset 1 is "lorp").
+- `EntryView` keys are widget bindings (they beat the app's j/k/y/g/G while the entry has
+  focus) dispatched to `action_key`, with a tiny operator state (`y`, `yi`, `g`). Its
+  shown bindings (j/k Move, yy Yank, v Visual) make the footer context-aware.
+- Cursor/selection colors come from theme variables (`block-cursor-*`,
+  `screen-selection-*`) blended onto the background (`_color`): rich's `reverse` is lost
+  when Textual converts rich Text, and theme values may be `transparent` or have alpha.
+- `has_focus` is not yet updated inside `on_focus`/`on_blur`: pass `focused=` to `_redraw`.
+- Pane keys: `Ctrl-h`/`Ctrl-l` (user's choice, mirroring Neovim splits; conj has them too).
+  Textual parses `\x08` (Ctrl-h) as `backspace`, so the binding is `ctrl+h,backspace`.
+  Plain `h`/`l` still switch panes outside the entry.
+
+## Conjugo link (`link.py`)
+
+- Separate `uv tool` envs, so no imports: `C` runs `conj -j [lang | --prefer lang] WORD`
+  in a thread worker (~0.1 s), then `App.suspend()` + `conj LANG WORD` (the form, so conj
+  highlights it). The test driver can't suspend: tests replace `app.suspend` with
+  `contextlib.nullcontext` and stub `link.verb` / `link.run_conj`.
+- Language hint from `dcs.languages_of(identifier)` (identifiers are stable; display
+  names are localized): monolingual dictionaries restrict conj's search, bilingual ones
+  only `--prefer` the foreign language. French *chat* in the Multidictionnaire is "Not a
+  verb.", in the French–English dictionary it finds English *chat*.
+- `CONJ_FROM_LEXIS` / `LEXIS_FROM_CONJ` = "lang:lemma": going back to the verb you came
+  from exits instead of nesting a third app. conj's side is `conj/link.py` (key `D`,
+  runs `lexis --lang LANG LEMMA`).
+- `C` is hidden (check_action False) when `conj` isn't on PATH.
+- Pronominal fallback (`search.base_forms`): Apple's dictionaries resolve inflected
+  forms (parlerions → parler) but not "se lever"/"levantarse"; those are retried as the
+  base verb, only when the query itself finds nothing.
+
+## Known rough edges
+
+- Some labels lose a space (a label span followed directly by text); bilingual sense
+  numbers sit on their own line; wrapped lines lose their hanging indent.
+- `base_forms` is naive ("universe" → "univer"); harmless because it only runs on misses.
+- Ideas: a Neovim plugin on `lexis --json` (as conj has), headword suggestions while typing.
+
+## Environment
+
+- Python only via uv (`uv run`, `uv add`), never pip.
+- The user's shell prints a harmless `_uv_dropbox_guard: command not found`; filter it out.
+- `ls`/`rm` are aliased in the user's zsh: use `command ls` / `command rm`.

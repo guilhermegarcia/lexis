@@ -1,0 +1,115 @@
+"""Command-line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from . import AUTHOR, NAME, __version__, dcs, search
+
+
+def pick(dictionaries: list[dcs.Dictionary], wanted: list[str] | None) -> list[dcs.Dictionary]:
+    """Keep the dictionaries whose short name, name or identifier contains one of `wanted`."""
+    if not wanted:
+        return dictionaries
+    keys = [w.casefold() for w in wanted]
+    return [d for d in dictionaries
+            if any(k in f"{d.short_name}\n{d.name}\n{d.identifier}".casefold() for k in keys)]
+
+
+def in_language(dictionaries: list[dcs.Dictionary], lang: str) -> list[dcs.Dictionary]:
+    """The dictionaries whose guessed languages include `lang`; all of them if none do.
+
+    Used by Conjugo's D key. Falling back on everything keeps a lookup from
+    failing just because a dictionary's language couldn't be guessed.
+    """
+    lang = lang.lower()
+    matching = [d for d in dictionaries if lang in d.languages]
+    return matching or dictionaries
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(
+        prog="lexis",
+        description=f"{NAME}: the dictionaries enabled in macOS Dictionary.app, in the terminal. "
+                    "Without --plain, opens the interactive TUI.",
+        epilog="Examples: lexis · lexis serendipity · lexis -d french chat · lexis -p lexis",
+    )
+    ap.add_argument("words", nargs="*", metavar="WORD", help="word or phrase to look up")
+    ap.add_argument("-V", "--version", action="version",
+                    version=f"{NAME} {__version__} (lexis) by {AUTHOR}")
+    ap.add_argument("-p", "--plain", action="store_true",
+                    help="print the entries instead of opening the TUI (the default when piped)")
+    ap.add_argument("-j", "--json", action="store_true",
+                    help="print the entries as JSON (for editor plugins and scripts)")
+    ap.add_argument("-d", "--dict", action="append", metavar="NAME",
+                    help="only dictionaries whose name or identifier contains NAME (repeatable)")
+    ap.add_argument("-L", "--lang", metavar="CODE",
+                    help="only dictionaries in this language (fr, en, pt…), guessed from their "
+                         "identifiers; all of them if none matches")
+    ap.add_argument("-l", "--list", action="store_true", help="list the enabled dictionaries")
+    args = ap.parse_args(argv)
+    query = " ".join(args.words).strip()
+
+    try:
+        enabled = dcs.active_dictionaries()
+    except dcs.DictionaryServicesUnavailable as e:
+        sys.exit(f"lexis: {e}")
+    dictionaries = pick(enabled, args.dict)
+    if args.dict and not dictionaries:
+        sys.exit(f"no enabled dictionary matches {', '.join(map(repr, args.dict))} (see lexis --list)")
+    if args.lang:
+        dictionaries = in_language(dictionaries, args.lang)
+
+    if args.list:
+        for d in dictionaries:
+            print(f"{d.short_name}\t{d.name}\t{d.identifier}")
+        return
+
+    if args.json:
+        print_json(dictionaries, query)
+        return
+
+    if not args.plain and sys.stdout.isatty():
+        from .tui.app import LexisApp
+        LexisApp(dictionaries, query=query).run()
+        return
+
+    if not query:
+        ap.error("--plain needs a word")
+    from rich.console import Console
+
+    from .render import render_record
+
+    # Colors and wrapping on a terminal; plain, unwrapped lines when piped.
+    console = Console(highlight=False, soft_wrap=not sys.stdout.isatty())
+    matched, hits = search.lookup(dictionaries, query)
+    if matched != query:
+        console.print(f"({query} → {matched})", style="dim", markup=False)
+    for i, (d, recs) in enumerate(hits):
+        if i:
+            console.print()
+        console.print(f"== {d.name}", style="bold", markup=False)
+        for r in recs:
+            console.print(render_record(r.xhtml, r.text))
+    if not hits:
+        text = None if args.dict or args.lang else dcs.fallback_define(query)
+        if not text:
+            sys.exit(f"no entry found for {query!r}")
+        print(text)
+
+
+def print_json(dictionaries: list[dcs.Dictionary], query: str) -> None:
+    """One object per matching entry, dictionaries in the user's order.
+
+    {"found": bool, "query": str, "entries": [{"dictionary", "short_name", "id",
+    "headword", "text", "html"}]}. Keep these keys stable: plugins depend on them.
+    """
+    entries = [
+        {"dictionary": d.name, "short_name": d.short_name, "id": d.identifier,
+         "headword": r.headword, "text": r.text.strip(), "html": r.xhtml}
+        for d, recs in (search.lookup(dictionaries, query)[1] if query else []) for r in recs
+    ]
+    json.dump({"found": bool(entries), "query": query, "entries": entries}, sys.stdout, ensure_ascii=False)
+    sys.stdout.write("\n")

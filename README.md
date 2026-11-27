@@ -1,0 +1,216 @@
+# Lexis
+
+The dictionaries you have enabled in macOS Dictionary.app, in the terminal.
+Lexis reads them through macOS itself, shows every dictionary that has an
+entry for a word, and runs from the `lexis` command.
+
+By **Guilherme D. Garcia**. Built with [Claude Code](https://claude.com/claude-code)
+(see [How it was made](#how-it-was-made)).
+
+![Lexis with the entry cursor in a dictionary entry for "lexis"](docs/screenshot.svg)
+
+*The screenshots use demo dictionaries written for this README; on your Mac,
+Lexis shows your own (see [Dictionary content and copyright](#dictionary-content-and-copyright)).*
+
+![Lexis's help page with the key list](docs/help.svg)
+
+```
+lexis                    # open the TUI
+lexis serendipity        # open the TUI on a word
+lexis -d french chat     # only dictionaries whose name contains "french"
+lexis -L pt saudade      # only Portuguese dictionaries (guessed from their identifiers)
+lexis -p ubiquitous      # print the entries to stdout (no TUI)
+lexis -j ubiquitous      # JSON, for editor plugins and scripts
+lexis -l                 # list the enabled dictionaries
+```
+
+## Features
+
+- **Your dictionaries, your order:** Lexis shows the dictionaries enabled in
+  Dictionary.app → Settings, in the order you set there. Monolingual,
+  bilingual and thesaurus dictionaries all work, in any language macOS offers.
+- **No content shipped:** the repository holds code only. Every entry is read
+  at run time from the dictionaries already on your Mac, which come with macOS
+  under their publishers' licenses.
+- **Styled entries:** headwords, pronunciations, parts of speech, numbered
+  senses, examples, labels, synonyms and translations each get their own style.
+  The layout follows the dictionaries' own stylesheets.
+- **Live search:** results update as you type. The sidebar lists only the
+  dictionaries with an entry, and stays on the same dictionary as you search.
+- **A cursor in the entry:** move through an entry with vim motions and yank
+  a word, a line or a visual selection.
+- **Conjugation:** with [Conjugo](https://github.com/guilhermegarcia/conj)
+  installed, `C` on a verb (*parlerions*, *went*) opens its conjugation in
+  Conjugo; quitting Conjugo brings you back. Conjugo's `D` does the reverse.
+- **Pronominal verbs:** *se lever*, *levantarse* or *andarsene* have no entry
+  of their own in Apple's dictionaries, so Lexis looks up the base verb.
+- **Scriptable:** `-p` prints plain text (also the default when the output is
+  piped), `-j` prints JSON, and `-d` or `-L` restrict a lookup to some
+  dictionaries or one language.
+
+### Keys
+
+Navigation follows [Conjugo](https://github.com/guilhermegarcia/conj), with one
+difference: `Enter` and `Esc` land in the dictionary list rather than the entry,
+because switching dictionaries is more common than scrolling a single entry.
+The footer lists the main keys for the pane you are in.
+
+| Key | Action |
+|---|---|
+| type, `↓`, `Enter` | search, then move to the dictionary list |
+| `Esc` | leave the search box for the dictionary list (so `Esc` `q` quits) |
+| `/` | back to the search box |
+| `Ctrl-h` / `Ctrl-l` | focus the dictionary list / the entry (`l` works from the list too) |
+| `j` / `k`, `Ctrl-d` / `Ctrl-u` | down / up in the focused pane |
+| `gg` / `G` | first / last dictionary, or top / bottom of the entry |
+| `H` | hide/show the dictionary sidebar |
+| `C` | conjugate the verb under the cursor, or the headword from the list (needs Conjugo) |
+| `?` | home page with the key list; again to go back to the entry |
+| `q` | quit (asks first: `y`/`q`/`Enter` quits, `n`/`Esc` stays); `Ctrl-q` quits at once |
+| `Ctrl-p` | command palette, including a theme picker that previews each theme |
+
+In the dictionary list, `yy` copies the entry on screen as plain text and `Y`
+the entries from every dictionary. In the entry, the cursor works like vim's,
+counts included (`3w`, `2j`, `3yy`):
+
+| Key | Action |
+|---|---|
+| `h` `j` `k` `l`, arrows | move (`j`/`k` by screen line, like vim's `gj`/`gk`) |
+| `w` `b` `e` `ge`, `W` `B` `E` `gE` | word and WORD motions |
+| `0` `^` `_` `$` | start, first non-blank, end of the line (the whole line, however it wraps) |
+| `f` `F` `t` `T` + character, `;` `,` | find a character on the line; repeat, reverse |
+| `{` `}`, `gg` `G`, `Ctrl-d` `Ctrl-u` | previous/next entry, top/bottom, half page |
+| `v` `V`, `o` | visual / visual line mode, jump to the other end; `Esc` leaves |
+| `y` + any motion | yank (`yw`, `y$`, `y_`, `yf,`, `y}`…); in visual mode, the selection |
+| `yiw` `yaw` `yiW` `yaW` | yank the word (`a`: with the spaces after it) |
+| `yy` / `Y` | yank the line |
+
+Many terminals send `Ctrl-h` as Backspace, so Backspace also moves to the
+dictionary list (except in the search box, where it deletes).
+
+## Install
+
+You need macOS and [uv](https://docs.astral.sh/uv/). Then:
+
+```sh
+uv tool install git+https://github.com/guilhermegarcia/lexis
+```
+
+That puts `lexis` on your PATH. To update, run `uv tool upgrade lexis` (or,
+from a clone, `git pull && uv tool install --reinstall .`).
+
+To try it without installing: `uvx --from git+https://github.com/guilhermegarcia/lexis lexis`.
+
+To change which dictionaries Lexis shows, or their order, open Dictionary.app →
+Settings. Changes apply the next time you start `lexis`. To download more
+dictionaries, tick them in the same list.
+
+### JSON
+
+`lexis -j WORD` prints one object:
+
+```json
+{"found": true, "query": "lexis",
+ "entries": [{"dictionary": "<the dictionary's full name>", "short_name": "<its short name>",
+              "id": "com.apple.dictionary.…", "headword": "lexis",
+              "text": "<the entry as plain text>", "html": "<the entry as XHTML>"}]}
+```
+
+`entries` follows your dictionary order. `text` is Apple's plain-text version
+of the entry, and `html` its XHTML. A word with no entry gives `"found": false`
+and an empty list.
+
+## Using Lexis with Conjugo
+
+[Conjugo](https://github.com/guilhermegarcia/conj) (`conj`) is a terminal verb
+conjugator by the same author, with the same keys. Install both and they link
+up; nothing needs configuring:
+
+```sh
+uv tool install git+https://github.com/guilhermegarcia/lexis
+uv tool install git+https://github.com/guilhermegarcia/conj
+```
+
+- In Lexis, `C` opens Conjugo on the verb under the cursor (or, from the
+  dictionary list, on the headword). Inflected forms work: `C` on *parlerions*
+  opens *parler*, with that form highlighted. If the word isn't a verb, Lexis
+  says "Not a verb."
+- In Conjugo, `D` opens Lexis on the current verb, limited to dictionaries in
+  the verb's language.
+- The second app runs in the same terminal while the first waits. Quitting it
+  (`q`) brings you back to where you were.
+- `C` and `D` on the verb you came from go back instead of opening another
+  app, so `C D C D` switches between the dictionary and the conjugation.
+
+Each key appears only when the other app is installed. Conjugo works on any
+system; Lexis, and so `D`, needs macOS.
+
+## Dictionary content and copyright
+
+Lexis contains no dictionary content and never copies any. The dictionaries
+it shows are the ones Apple installs with macOS and licenses to the Mac's
+user; Lexis asks macOS for an entry when you look a word up, displays it, and
+keeps nothing. It works like Dictionary.app or the system's Look Up panel,
+only in a terminal.
+
+- This repository holds code only. The tests use made-up entries, and the
+  screenshots come from demo dictionaries written for them
+  (`scripts/screenshots.py`).
+- The dictionaries' text belongs to their publishers (Oxford University Press,
+  Apple and others). Their names appear here only to refer to them.
+- `yy`, `-p` and `-j` copy entries for your own use, as copying from
+  Dictionary.app does. Sharing or republishing what you copy is subject to the
+  dictionaries' own terms.
+- Lexis is not affiliated with or endorsed by Apple or any dictionary publisher.
+
+## Limitations
+
+- Lexis uses DictionaryServices functions that Apple doesn't document (the ones
+  Dictionary.app itself relies on). They have been stable for many macOS
+  releases, but a future one could change them. When nothing matches, `-p`
+  falls back on the public `DCSCopyTextDefinition`.
+- Wikipedia isn't shown: it is an online source, not a local dictionary.
+- The styling approximates Dictionary.app. A few labels lose a space, and
+  bilingual dictionaries put sense numbers on their own line.
+
+## Development
+
+```sh
+uv run pytest                        # tests (the DictionaryServices ones need macOS)
+uv run lexis -p WORD                 # the quickest way to check output by eye
+uv run python scripts/screenshots.py # regenerate docs/*.svg
+```
+
+The code is organized as follows:
+
+| Module | Role |
+|---|---|
+| `dcs.py` | `ctypes` bridge to DictionaryServices: enabled dictionaries, lookups |
+| `render.py` | entry XHTML → styled terminal text |
+| `search.py` | lookups across dictionaries, pronominal fallback |
+| `link.py` | the Conjugo link (`conj -j`, then `conj` in the same terminal) |
+| `cli.py` | command line: TUI, `--plain`, `--json`, `--list`, `--dict`, `--lang` |
+| `tui/` | Textual app; `buffer.py` is the entry cursor (pure, tested), `entry.py` its widget |
+
+## How it was made
+
+Lexis was built with [Claude Code](https://claude.com/claude-code),
+Anthropic's coding agent. Guilherme D. Garcia designed the app and directed
+the work: the idea of reading the dictionaries already on the Mac rather than
+shipping any, the interface and its keys (taken from Conjugo), and the review
+of the output. Claude Code found how Dictionary.app reads its dictionaries,
+and wrote most of the code, the tests and the documentation. Commits made with
+it carry a `Co-Authored-By: Claude` line.
+
+## Credits
+
+- Dictionary content: the publishers of the dictionaries that come with macOS
+  (Oxford University Press, Apple and others), displayed from your own Mac;
+  none of it is included here (see
+  [Dictionary content and copyright](#dictionary-content-and-copyright)).
+- Interface: [Textual](https://textual.textualize.io).
+
+## License
+
+The code is MIT (`LICENSE`), © 2026 Guilherme D. Garcia. Dictionary content
+belongs to its publishers and is not part of this project.
