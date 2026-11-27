@@ -378,3 +378,16 @@ def test_cyrillic_layout_keys_act_as_latin(monkeypatch):
     app, _, _ = _app_with(monkeypatch, None)
     _run(app, "ctrl+l", "а", "о")  # а = f; then о is the character to find, not j
     assert ("f", "о") in finds
+
+
+def test_ctrl_with_cyrillic_layout_is_translated_even_while_typing(monkeypatch):
+    """Ghostty (kitty protocol) sends Ctrl + ч as "ctrl+ч" with no character."""
+    from textual import events
+
+    from lexis.tui import layout
+
+    monkeypatch.setattr(layout, "table", lambda: {"ч": "h", "л": "l", "я": "q", "й": "j"})
+    assert layout.latin(events.Key("ctrl+ч", None), plain=False).key == "ctrl+h"
+    assert layout.latin(events.Key("ctrl+л", None)).key == "ctrl+l"
+    assert layout.latin(events.Key("й", "й"), plain=False) is None  # typing: text stays
+    assert layout.latin(events.Key("ctrl+x", None)) is None
