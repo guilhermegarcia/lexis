@@ -19,7 +19,7 @@ import subprocess
 
 from . import dcs
 
-CONJ_LANGS = ("fr", "it", "es", "pt", "en", "de")
+CONJ_LANGS = ("fr", "it", "es", "pt", "en", "de", "ru")
 FROM_CONJ = "LEXIS_FROM_CONJ"  # set by conj when it opens Lexis
 TO_CONJ = "CONJ_FROM_LEXIS"    # set by Lexis when it opens conj
 
