@@ -91,6 +91,10 @@ comes from the layouts you have enabled, so it is right for Russian ЙЦУКЕН
 is `j`), Russian – Phonetic (`й` is `j`), Ukrainian and the rest; elsewhere it
 assumes ЙЦУКЕН. Text you type in the search box stays as typed. After `f`/`t`, the
 character to find is taken as typed, so you can find a Cyrillic letter.
+Every key has been checked on Russian – Phonetic and on Russian ЙЦУКЕН. On
+ЙЦУКЕН, the keys for `^` and `$` type `,` and `%` instead, so they don't reach
+the entry: use `_` for the first non-blank character and End for the end of
+the line.
 
 Many terminals send `Ctrl-h` as Backspace, so Backspace also moves to the
 dictionary list (except in the search box, where it deletes).
