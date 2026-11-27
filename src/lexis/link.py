@@ -19,7 +19,7 @@ import subprocess
 
 from . import dcs
 
-CONJ_LANGS = ("fr", "it", "es", "pt", "en")
+CONJ_LANGS = ("fr", "it", "es", "pt", "en", "de")
 FROM_CONJ = "LEXIS_FROM_CONJ"  # set by conj when it opens Lexis
 TO_CONJ = "CONJ_FROM_LEXIS"    # set by Lexis when it opens conj
 
@@ -46,6 +46,9 @@ def verb(word: str, langs: tuple[str, ...] = ()) -> tuple[str, str] | None:
     """(lang, lemma) if conj knows `word` as a verb or verb form, else None."""
     exe = conj_command()
     if not exe or not word:
+        return None
+    if langs[:1] == ("de",) and word[:1].isupper():
+        # German capitalizes nouns: "Haus" is not "haus!" (imperative of hausen).
         return None
     try:
         out = subprocess.run([exe, "-j", *conj_args(langs), word],

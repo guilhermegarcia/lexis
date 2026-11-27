@@ -192,7 +192,7 @@ def test_pronominals_fall_back_on_the_base_verb(word, base):
 
 @pytest.mark.parametrize("langs,args", [
     (("fr",), ["fr"]), (("fr", "en"), ["--prefer", "fr"]), (("en",), ["en"]),
-    (("de", "en"), []), ((), []),
+    (("de", "en"), ["--prefer", "de"]), (("nl", "en"), []), ((), []),
 ])
 def test_conj_language_arguments(langs, args):
     from lexis.link import conj_args
@@ -351,3 +351,11 @@ def test_entry_keys_counts_and_find(monkeypatch):
     # entry text: "parler verbe intransitif"; fb lands on the b of "verbe"
     assert [t for k, t in asked if k == "clipboard"] == [
         "be", "be intransitif", "be intransitif", "parle"]
+
+
+def test_german_capitalized_words_are_not_verbs(monkeypatch):
+    from lexis import link
+
+    monkeypatch.setattr(link, "conj_command", lambda: "/bin/conj")
+    monkeypatch.setattr(link.subprocess, "run", lambda *a, **k: pytest.fail("conj should not be asked"))
+    assert link.verb("Haus", ("de", "en")) is None
