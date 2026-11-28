@@ -28,6 +28,11 @@ _UTF8 = 0x08000100  # kCFStringEncodingUTF8
 VERSION_XHTML = 0
 VERSION_TEXT = 3
 
+# DCSCopyRecordsForSearchString methods (3rd argument; the 4th is the maximum number
+# of results, NULL for no limit). 2 matches parts of headwords; 3 behaves like exact.
+SEARCH_EXACT = 0
+SEARCH_PREFIX = 1
+
 
 class DictionaryServicesUnavailable(RuntimeError):
     """Raised when not on macOS or the framework cannot be loaded."""
@@ -150,14 +155,7 @@ class Dictionary:
         return languages_of(self.identifier)
 
     def lookup(self, word: str) -> list[Record]:
-        word = word.strip()
-        if not word:
-            return []
-        query = _cfstr(word)
-        try:
-            recs = _ds.DCSCopyRecordsForSearchString(self.ref, query, None, None)
-        finally:
-            _cf.CFRelease(query)
+        recs = self._search(word, SEARCH_EXACT, None)
         if not recs:
             return []
         try:
@@ -174,6 +172,32 @@ class Dictionary:
             return out
         finally:
             _cf.CFRelease(recs)
+
+    def completions(self, prefix: str, limit: int = 20) -> list[str]:
+        """Headwords starting with `prefix`, in the dictionary's order (no entry data)."""
+        recs = self._search(prefix, SEARCH_PREFIX, limit)
+        if not recs:
+            return []
+        try:
+            out = []
+            for i in range(_cf.CFArrayGetCount(recs)):
+                hw = _pystr(_ds.DCSRecordGetHeadword(_cf.CFArrayGetValueAtIndex(recs, i)))
+                if hw and hw not in out:
+                    out.append(hw)
+            return out
+        finally:
+            _cf.CFRelease(recs)
+
+    def _search(self, word: str, method: int, limit: int | None) -> int | None:
+        """Owned CFArray of records (release it), or None."""
+        word = word.strip()
+        if not word:
+            return None
+        query = _cfstr(word)
+        try:
+            return _ds.DCSCopyRecordsForSearchString(self.ref, query, method, limit)
+        finally:
+            _cf.CFRelease(query)
 
 
 def active_dictionaries() -> list[Dictionary]:

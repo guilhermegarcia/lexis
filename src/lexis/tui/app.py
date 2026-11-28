@@ -188,7 +188,7 @@ class LexisApp(App):
         else:
             msg = f"[dim]{len(self.hits)} of {total} dictionaries[/dim]"
             if self.matched and self.matched != self.word:
-                msg += f" [dim]· {self.matched}[/dim]"  # pronominal retried as its base verb
+                msg += f" [dim]· {self.matched}[/dim]"  # base verb of a pronominal, or a completed word
         self.query_one("#sidehelp", Static).update(msg)
 
     # ------------------------------------------------------------ search

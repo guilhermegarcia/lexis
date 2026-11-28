@@ -44,6 +44,9 @@ lexis -l                 # list the enabled dictionaries
   Conjugo; quitting Conjugo brings you back. Conjugo's `D` does the reverse.
 - **Pronominal verbs:** *se lever*, *levantarse* or *andarsene* have no entry
   of their own in Apple's dictionaries, so Lexis looks up the base verb.
+- **Partial words:** a query with no entry is completed to the first headword
+  that starts with it, as in Dictionary.app (*abandonn* → *abandonner*), also
+  after dropping up to two final characters, which catches a typo at the end.
 - **Scriptable:** `-p` prints plain text (also the default when the output is
   piped), `-j` prints JSON, and `-d` or `-L` restrict a lookup to some
   dictionaries or one language.
@@ -200,7 +203,7 @@ The code is organized as follows:
 |---|---|
 | `dcs.py` | `ctypes` bridge to DictionaryServices: enabled dictionaries, lookups |
 | `render.py` | entry XHTML → styled terminal text |
-| `search.py` | lookups across dictionaries, pronominal fallback |
+| `search.py` | lookups across dictionaries, pronominal and completion fallbacks |
 | `link.py` | the Conjugo link (`conj -j`, then `conj` in the same terminal) |
 | `cli.py` | command line: TUI, `--plain`, `--json`, `--list`, `--dict`, `--lang` |
 | `tui/` | Textual app; `buffer.py` is the entry cursor (pure, tested), `entry.py` its widget |

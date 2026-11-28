@@ -1,9 +1,13 @@
-"""Lookups across dictionaries, with a fallback for pronominal verbs.
+"""Lookups across dictionaries, with fallbacks for pronominal verbs and partial words.
 
 Apple's dictionaries resolve inflected forms themselves (parlerions → parler),
 but not pronominal citation forms: "se lever", "levantarse" and "sich freuen" find nothing,
 while "lever" and "levantar" do. When a query finds nothing, it is retried
 without the pronoun.
+
+If that finds nothing either, the query is completed as Dictionary.app does:
+the first headword starting with it ("работат" → "работать"). A query with a typo
+at the end ("работаты") is completed after dropping up to two final characters.
 """
 
 from __future__ import annotations
@@ -33,6 +37,25 @@ def base_forms(word: str) -> list[str]:
     return out
 
 
+MIN_PREFIX = 3  # shorter prefixes complete to arbitrary words
+MAX_TRIM = 2
+
+
+def completion(dictionaries: list[dcs.Dictionary], word: str) -> str | None:
+    """The first headword starting with `word` (or with `word` minus up to MAX_TRIM
+    final characters), in the user's dictionary order; None if there is none."""
+    word = word.strip()
+    for cut in range(MAX_TRIM + 1):
+        prefix = word[: len(word) - cut]
+        if len(prefix) < MIN_PREFIX:
+            break
+        for d in dictionaries:
+            for hw in d.completions(prefix):
+                if hw.casefold() != word.casefold():
+                    return hw
+    return None
+
+
 Hits = list[tuple[dcs.Dictionary, list[dcs.Record]]]
 
 
@@ -42,4 +65,8 @@ def lookup(dictionaries: list[dcs.Dictionary], word: str) -> tuple[str, Hits]:
         hits = [(d, recs) for d in dictionaries if (recs := d.lookup(candidate))]
         if hits:
             return candidate, hits
+    if (hw := completion(dictionaries, word)) is not None:
+        hits = [(d, recs) for d in dictionaries if (recs := d.lookup(hw))]
+        if hits:
+            return hw, hits
     return word.strip(), []

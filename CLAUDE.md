@@ -135,6 +135,11 @@ ones); regenerate both after visible UI changes.
 - Pronominal fallback (`search.base_forms`): Apple's dictionaries resolve inflected
   forms (parlerions → parler) but not "se lever"/"levantarse"; those are retried as the
   base verb, only when the query itself finds nothing.
+- Completion fallback (`search.completion`, after `base_forms`): Dictionary.app shows
+  the first headword starting with the query; exact lookup (`SEARCH_EXACT`) doesn't.
+  On a miss, `Dictionary.completions` (method `SEARCH_PREFIX`, headwords only) gives
+  that headword, retried with up to `MAX_TRIM` final characters dropped (typos:
+  работаты → работать), never below `MIN_PREFIX`; then it is looked up exactly.
 
 ## Known rough edges
 

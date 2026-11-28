@@ -218,6 +218,34 @@ def test_pronominals_fall_back_on_the_base_verb(word, base):
     assert base_forms(word) == base
 
 
+class _Completing:
+    def __init__(self, headwords):
+        self.headwords = headwords
+
+    def completions(self, prefix):
+        return [h for h in self.headwords if h.startswith(prefix)]
+
+
+@pytest.mark.parametrize("word,hw", [
+    ("blor", "blorp"), ("blorpi", "blorping"), ("blorpqx", "blorp"),  # typo: trimmed
+    ("blorpqxz", None),  # more than MAX_TRIM characters off
+    ("bl", None),        # shorter than MIN_PREFIX
+])
+def test_completion(word, hw):
+    from lexis.search import completion
+
+    dicts = [_Completing([]), _Completing(["blorp", "blorping"])]
+    assert completion(dicts, word) == hw
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="DictionaryServices is macOS-only")
+def test_completions_from_a_real_dictionary():
+    from lexis import dcs
+
+    dicts = dcs.active_dictionaries()
+    assert all(isinstance(h, str) for d in dicts for h in d.completions("tes"))
+
+
 @pytest.mark.parametrize("langs,args", [
     (("fr",), ["fr"]), (("fr", "en"), ["--prefer", "fr"]), (("en",), ["en"]),
     (("de", "en"), ["--prefer", "de"]), (("nl", "en"), []), ((), []),
