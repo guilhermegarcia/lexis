@@ -69,7 +69,7 @@ ones); regenerate both after visible UI changes.
   by hand (`_second_of`, 0.8 s), `QuitScreen`, live theme-picker preview, `tokyo-night`.
 - **Deliberate difference from conj:** Enter / Esc / `lexis WORD` focus the dictionary list
   (`_focus_list`), not the entry: users switch dictionaries more than they scroll one entry
-  (user's call, 2026-11-27). The footer shows `h/l` and `j/k` (one entry per pair via
+  (user's call, 2026-11-27). The footer shows `^h/^l` and `j/k` (one entry per pair via
   `key_display`). Textual hides printable bindings from the footer while the Input has focus.
 - Footer: `Footer(compact=True, show_command_palette=False)`; `H` and `Ctrl-p` only on the
   help page. Same as conj, whose longer key list must fit 80 columns.
@@ -103,7 +103,8 @@ ones); regenerate both after visible UI changes.
 - `has_focus` is not yet updated inside `on_focus`/`on_blur`: pass `focused=` to `_redraw`.
 - Pane keys: `Ctrl-h`/`Ctrl-l` (user's choice, mirroring Neovim splits; conj has them too).
   Textual parses `\x08` (Ctrl-h) as `backspace`, so the binding is `ctrl+h,backspace`.
-  Plain `h`/`l` still switch panes outside the entry.
+  Outside the entry, plain `h` still focuses the list, but plain `l` does nothing:
+  only `Ctrl-l` enters the entry (user's call, 2026-11-29).
 
 - **Non-Latin keyboard layouts** (`tui/layout.py`, same file in both apps): `App.on_event`
   sees every key first; outside an Input it rewrites a non-Latin letter to the Latin key

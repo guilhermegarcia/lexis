@@ -87,10 +87,10 @@ class LexisApp(App):
         # Footer order: search, panes, motion, then the rest. One footer entry per pair.
         Binding("ctrl+h,backspace", "pane('results')", "Panes", key_display="^h/^l"),
         Binding("ctrl+l", "pane('main')", "Entry", show=False),
-        # Terminals send Ctrl-h as Backspace, hence both. h / l: the entry's cursor keys
-        # when it has focus; elsewhere they still switch panes.
+        # Terminals send Ctrl-h as Backspace, hence both. h: the entry's cursor key when
+        # it has focus; elsewhere it brings back the list. Only Ctrl-l enters the entry
+        # (user's call, 2026-11-29): a stray l in the list shouldn't leave it.
         Binding("h,left", "pane('results')", "Dictionaries", show=False),
-        Binding("l,right", "pane('main')", "Entry", show=False),
         Binding("j", "move(1)", "Move", key_display="j/k"),
         Binding("k", "move(-1)", "Up", show=False),
         Binding("y", "yank", "Copy", key_display="yy"),
@@ -348,7 +348,7 @@ class LexisApp(App):
             self.query_one("#main", VerticalScroll).scroll_end(animate=False)
 
     def action_pane(self, which: str) -> None:
-        """h / l: focus the dictionary list or the entry; j / k then move in that pane."""
+        """Ctrl-h / Ctrl-l: focus the dictionary list or the entry; j / k then move in that pane."""
         if which == "main":
             self._focus_entry()
             return

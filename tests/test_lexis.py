@@ -446,3 +446,12 @@ def test_ctrl_with_cyrillic_layout_is_translated_even_while_typing(monkeypatch):
     assert layout.latin(events.Key("ctrl+л", None)).key == "ctrl+l"
     assert layout.latin(events.Key("й", "й"), plain=False) is None  # typing: text stays
     assert layout.latin(events.Key("ctrl+x", None)) is None
+
+
+def test_plain_l_stays_in_the_dictionary_list(monkeypatch):
+    app, *_ = _app_with(monkeypatch, ("fr", "parler"))
+    _, footer = _run(app, "l")
+    assert "Visual" not in footer  # still in the list: the entry's keys aren't shown
+    app, *_ = _app_with(monkeypatch, ("fr", "parler"))
+    _, footer = _run(app, "ctrl+l")
+    assert "Visual" in footer

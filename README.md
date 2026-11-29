@@ -63,7 +63,7 @@ The footer lists the main keys for the pane you are in.
 | type, `↓`, `Enter` | search, then move to the dictionary list |
 | `Esc` | leave the search box for the dictionary list (so `Esc` `q` quits) |
 | `/` | back to the search box |
-| `Ctrl-h` / `Ctrl-l` | focus the dictionary list / the entry (`l` works from the list too) |
+| `Ctrl-h` / `Ctrl-l` | focus the dictionary list / the entry |
 | `j` / `k`, `Ctrl-d` / `Ctrl-u` | down / up in the focused pane |
 | `gg` / `G` | first / last dictionary, or top / bottom of the entry |
 | `H` | hide/show the dictionary sidebar |
