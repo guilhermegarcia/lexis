@@ -137,8 +137,14 @@ class LexisApp(App):
         # Compact, and Ctrl-p listed on the help page instead, so the keys fit 80 columns.
         yield Footer(compact=True, show_command_palette=False)
 
+    def _set_window_title(self) -> None:
+        """Name the terminal window after the app (OSC 2), not the shell command."""
+        if self._driver is not None and not self.is_headless:
+            self._driver.write(f"\x1b]2;{NAME}\x07")
+
     def on_mount(self) -> None:
         self.theme = THEME
+        self._set_window_title()
         self._show_page(welcome=True)
         self._update_sidehelp()
         box = self.query_one("#search", Input)
@@ -411,6 +417,7 @@ class LexisApp(App):
             return
         with self.suspend():
             link.run_conj(lang, word, lemma)
+        self._set_window_title()  # the other app renamed the window
 
     def _to_clipboard(self, text: str) -> None:
         if shutil.which("pbcopy"):

@@ -11,6 +11,8 @@ change, mirror them here.
 captures the user takes of `scripts/screenshots.py [lexis]`, which runs the TUI on demo
 dictionaries (never real ones). Ask for new ones after visible UI changes. Not Textual's
 SVG export: on GitHub it loses its web font and pane borders show as dashes.
+The app names the terminal window itself (`_set_window_title`, OSC 2; again after `C`
+returns from conj), so captures show "Lexis", not the command.
 
 ## Commands
 
