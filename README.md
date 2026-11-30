@@ -7,12 +7,12 @@ entry for a word, and runs from the `lexis` command.
 By **Guilherme D. Garcia**. Built with [Claude Code](https://claude.com/claude-code)
 (see [How it was made](#how-it-was-made)).
 
-![Lexis with the entry cursor in a dictionary entry for "lexis"](docs/screenshot.svg)
+![Lexis with the entry cursor in a dictionary entry for "lexis"](docs/screenshot.png)
 
 *The screenshots use demo dictionaries written for this README; on your Mac,
 Lexis shows your own (see [Dictionary content and copyright](#dictionary-content-and-copyright)).*
 
-![Lexis's help page with the key list](docs/help.svg)
+![Lexis's help page with the key list](docs/help.png)
 
 ```
 lexis                    # open the TUI
@@ -194,7 +194,7 @@ only in a terminal.
 ```sh
 uv run pytest                        # tests (the DictionaryServices ones need macOS)
 uv run lexis -p WORD                 # the quickest way to check output by eye
-uv run python scripts/screenshots.py # regenerate docs/*.svg
+uv run python scripts/screenshots.py # the TUI on demo dictionaries, for docs/*.png
 ```
 
 The code is organized as follows:

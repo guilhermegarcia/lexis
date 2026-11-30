@@ -7,16 +7,17 @@ macOS Dictionary.app. The display name and author live in `lexis/__init__.py` (`
 whose keys, layout and repo style Lexis copies on purpose. When conj's TUI conventions
 change, mirror them here.
 
-`docs/screenshot.svg` (demo entry "lexis" with the entry cursor, 140×40) and `docs/help.svg`
-(home page, 110×32) come from `scripts/screenshots.py` (demo dictionaries, never real
-ones); regenerate both after visible UI changes.
+`docs/screenshot.png` (demo entry "lexis") and `docs/help.png` (help page) are CleanShot
+captures the user takes of `scripts/screenshots.py [lexis]`, which runs the TUI on demo
+dictionaries (never real ones). Ask for new ones after visible UI changes. Not Textual's
+SVG export: on GitHub it loses its web font and pane borders show as dashes.
 
 ## Commands
 
 - `uv run pytest -q`: tests. Rendering tests use hand-written XHTML; the
   DictionaryServices and JSON tests run on macOS only.
 - `uv run lexis -p <word>`: the quickest way to check output by eye.
-- `uv run python scripts/screenshots.py`: regenerate `docs/*.svg`.
+- `uv run python scripts/screenshots.py [lexis]`: the TUI on demo dictionaries, for `docs/*.png`.
 - `uv tool install --reinstall .`: refresh the global `lexis` after changes.
 - `lexis --json` (`cli.print_json`) is the contract for editor plugins: keys `found`,
   `query`, `entries[{dictionary, short_name, id, headword, text, html}]`. Keep them stable.

@@ -1,22 +1,25 @@
-"""Regenerate docs/screenshot.svg and docs/help.svg from the real TUI.
+"""Run the real TUI on demo dictionaries, for the README screenshots.
 
-    uv run python scripts/screenshots.py
+    uv run python scripts/screenshots.py lexis   # docs/screenshot.png
+    uv run python scripts/screenshots.py         # docs/help.png (help page)
 
 The screenshots must never show real dictionary text: Apple's dictionaries are
 licensed to each Mac's user, not to this repository. So the app runs on three
 demo dictionaries whose entries are written here, in the same XHTML structure
 Apple uses (so the rendering is the real one). Only the interface is real.
+
+Capture the terminal window with a screen-capture tool (e.g. CleanShot) and save
+the PNGs in docs/. Textual's SVG export is not used: GitHub shows SVGs without
+their web font, and the fallback font draws the pane borders as dashes.
 """
 
 from __future__ import annotations
 
-import asyncio
-from pathlib import Path
+import sys
 
 from lexis.dcs import Record, languages_of
 from lexis.tui.app import LexisApp
 
-DOCS = Path(__file__).resolve().parent.parent / "docs"
 WORD = "lexis"
 NS = 'xmlns:d="http://www.apple.com/DTDs/DictionaryService-1.0.rng"'
 
@@ -80,27 +83,5 @@ DEMO = [
 ]
 
 
-async def settle(app, pilot) -> None:
-    await pilot.pause(0.4)
-    await app.workers.wait_for_complete()
-    await pilot.pause()
-
-
-async def shoot() -> None:
-    app = LexisApp(DEMO, query=WORD)
-    async with app.run_test(size=(140, 40)) as pilot:
-        await settle(app, pilot)
-        # Show the entry cursor on a word, as you'd have it before pressing C or yiw.
-        await pilot.press("ctrl+l", "j", "j", "w", "w")
-        await pilot.pause()
-        app.save_screenshot("screenshot.svg", path=str(DOCS))
-
-    app = LexisApp(DEMO)
-    async with app.run_test(size=(110, 32)) as pilot:
-        await settle(app, pilot)
-        app.save_screenshot("help.svg", path=str(DOCS))
-
-
 if __name__ == "__main__":
-    asyncio.run(shoot())
-    print(f"wrote {DOCS / 'screenshot.svg'} and {DOCS / 'help.svg'}")
+    LexisApp(DEMO, query=" ".join(sys.argv[1:])).run()

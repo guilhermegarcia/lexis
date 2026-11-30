@@ -43,7 +43,7 @@ or limit them for one session with [b]lexis -d[/b] NAME.
 
 [b]Esc   [/b] leave the search box (to the dictionaries)
 [b]/     [/b] back to the search box
-[b]^h ^l [/b] dictionaries / entry (also h / l outside the entry)
+[b]^h ^l [/b] dictionaries / entry (also h outside the entry)
 [b]j  k  [/b] down / up (Ctrl-d / Ctrl-u: half page)
 [b]gg  G [/b] top / bottom
 [b]yy  Y [/b] in the list: copy this entry / every entry
