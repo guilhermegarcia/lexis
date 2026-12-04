@@ -1,6 +1,6 @@
 [project]
 name = "lexis"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lexis: terminal interface to the dictionaries enabled in macOS Dictionary.app"
 readme = "README.md"
 license = "MIT"

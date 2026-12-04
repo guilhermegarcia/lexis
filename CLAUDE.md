@@ -14,6 +14,13 @@ SVG export: on GitHub it loses its web font and pane borders show as dashes.
 The app names the terminal window itself (`_set_window_title`, OSC 2; again after `C`
 returns from conj), so captures show "Lexis", not the command.
 
+## Versions
+
+- The one source is `version` in `pyproject.toml`; `__version__` reads it from the
+  installed package (`importlib.metadata`). Bump with `uv version --bump minor` (new
+  features) or `--bump patch` (fixes only) when pushing a batch of changes, commit,
+  then tag `vX.Y.Z` and `git push --tags`. Same scheme in conj.
+
 ## Commands
 
 - `uv run pytest -q`: tests. Rendering tests use hand-written XHTML; the
