@@ -104,8 +104,9 @@ def main(argv: list[str] | None = None) -> None:
     # Colors and wrapping on a terminal; plain, unwrapped lines when piped.
     console = Console(highlight=False, soft_wrap=not sys.stdout.isatty())
     matched, hits = search.lookup(dictionaries, query)
-    if matched != query:
-        console.print(f"({query} → {matched})", style="dim", markup=False)
+    if matched != query:  # completed per dictionary: each may have its own headword
+        found = ", ".join(dict.fromkeys(recs[0].headword for _, recs in hits)) or matched
+        console.print(f"({query} → {found})", style="dim", markup=False)
     for i, (d, recs) in enumerate(hits):
         if i:
             console.print()

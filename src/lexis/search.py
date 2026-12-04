@@ -6,8 +6,9 @@ while "lever" and "levantar" do. When a query finds nothing, it is retried
 without the pronoun.
 
 If that finds nothing either, the query is completed as Dictionary.app does:
-the first headword starting with it ("работат" → "работать"). A query with a typo
-at the end ("работаты") is completed after dropping up to two final characters.
+each dictionary shows its own first headword starting with it ("invec": invected
+in English, invecchiare in Italian). A query with a typo at the end ("работаты")
+is completed after dropping up to two final characters.
 """
 
 from __future__ import annotations
@@ -41,32 +42,60 @@ MIN_PREFIX = 3  # shorter prefixes complete to arbitrary words
 MAX_TRIM = 2
 
 
-def completion(dictionaries: list[dcs.Dictionary], word: str) -> str | None:
-    """The first headword starting with `word` (or with `word` minus up to MAX_TRIM
-    final characters), in the user's dictionary order; None if there is none."""
+def completions(dictionaries: list[dcs.Dictionary], word: str) -> list[tuple[dcs.Dictionary, str]]:
+    """(dictionary, its first headword starting with `word`), for each dictionary that
+    has one, in the user's order.
+
+    With no headword in any dictionary, `word` loses its last character (up to
+    MAX_TRIM of them) and every dictionary is asked again: a typo is trimmed the
+    same way everywhere, so one dictionary's shorter prefix can't outrank the
+    others' longer one.
+    """
     word = word.strip()
     for cut in range(MAX_TRIM + 1):
         prefix = word[: len(word) - cut]
         if len(prefix) < MIN_PREFIX:
             break
-        for d in dictionaries:
-            for hw in d.completions(prefix):
-                if hw.casefold() != word.casefold():
-                    return hw
-    return None
+        found = [(d, hw) for d in dictionaries
+                 if (hw := next((h for h in d.completions(prefix)
+                                 if h.casefold() != word.casefold()), None))]
+        if found:
+            return found
+    return []
+
+
+def same_language(dictionaries: list[dcs.Dictionary], current: dcs.Dictionary) -> list[dcs.Dictionary]:
+    """Where d (define) looks up a word read in `current`'s entry, `current` included.
+
+    From a monolingual dictionary, every monolingual one in its language: from the
+    French Multidictionnaire, only French ones, so "chat" isn't the English verb.
+    A bilingual dictionary (or one whose language is unknown) searches only
+    itself: it has both directions, so the word is found whichever language it is
+    in (user's call, 2026-12-03).
+    """
+    if len(current.languages) != 1:
+        return [current]
+    return [d for d in dictionaries if d is current or d.languages == current.languages]
 
 
 Hits = list[tuple[dcs.Dictionary, list[dcs.Record]]]
 
 
 def lookup(dictionaries: list[dcs.Dictionary], word: str) -> tuple[str, Hits]:
-    """(the word that matched, dictionaries with entries for it), in the user's order."""
+    """(the word that matched, dictionaries with entries for it), in the user's order.
+
+    After a completion each dictionary has its own headword; the word returned is
+    the first dictionary's.
+    """
     for candidate in [word.strip(), *base_forms(word)]:
         hits = [(d, recs) for d in dictionaries if (recs := d.lookup(candidate))]
         if hits:
             return candidate, hits
-    if (hw := completion(dictionaries, word)) is not None:
-        hits = [(d, recs) for d in dictionaries if (recs := d.lookup(hw))]
-        if hits:
-            return hw, hits
+    hits, first = [], ""
+    for d, hw in completions(dictionaries, word):
+        if recs := d.lookup(hw):
+            hits.append((d, recs))
+            first = first or hw
+    if hits:
+        return first, hits
     return word.strip(), []

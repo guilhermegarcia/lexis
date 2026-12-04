@@ -120,7 +120,8 @@ class Record:
 # Dictionary identifiers are stable across macOS display languages (names are not).
 _ENGLISH_IDS = {"NOAD", "ODE", "OAWT", "OTE"}
 _LANG_WORDS = {"French": "fr", "Italian": "it", "Spanish": "es", "Portuguese": "pt",
-               "German": "de", "Dutch": "nl", "Swedish": "sv", "Polish": "pl"}
+               "German": "de", "Dutch": "nl", "Swedish": "sv", "Polish": "pl",
+               "Russian": "ru"}
 
 
 def languages_of(identifier: str) -> tuple[str, ...]:

@@ -166,6 +166,7 @@ def test_languages_from_identifiers():
     assert languages_of("com.apple.dictionary.fr.Multi") == ("fr",)
     assert languages_of("com.apple.dictionary.pt-en.oup") == ("pt", "en")
     assert languages_of("com.apple.dictionary.OxfordFrench") == ("fr", "en")
+    assert languages_of("com.apple.dictionary.OxfordRussian") == ("ru", "en")
     assert languages_of("com.apple.dictionary.NOAD") == ("en",)
     assert languages_of("com.apple.dictionary.AppleDictionary") == ()
 
@@ -225,6 +226,9 @@ class _Completing:
     def completions(self, prefix):
         return [h for h in self.headwords if h.startswith(prefix)]
 
+    def lookup(self, word):
+        return [word] if word in self.headwords else []
+
 
 @pytest.mark.parametrize("word,hw", [
     ("blor", "blorp"), ("blorpi", "blorping"), ("blorpqx", "blorp"),  # typo: trimmed
@@ -232,10 +236,22 @@ class _Completing:
     ("bl", None),        # shorter than MIN_PREFIX
 ])
 def test_completion(word, hw):
-    from lexis.search import completion
+    from lexis.search import completions
 
     dicts = [_Completing([]), _Completing(["blorp", "blorping"])]
-    assert completion(dicts, word) == hw
+    assert [h for _, h in completions(dicts, word)] == ([hw] if hw else [])
+
+
+def test_each_dictionary_completes_to_its_own_headword():
+    from lexis.search import lookup
+
+    en, it, none = _Completing(["blorped"]), _Completing(["blorpicchiare"]), _Completing(["flarn"])
+    matched, hits = lookup([en, none, it], "blorp")
+    assert matched == "blorped"
+    assert [(d, recs) for d, recs in hits] == [(en, ["blorped"]), (it, ["blorpicchiare"])]
+    # A typo is trimmed for every dictionary at once: the one completing the longer
+    # prefix wins over one that would need it shorter.
+    assert lookup([_Completing(["blorz"]), _Completing(["blorpx"])], "blorpq")[1][0][1] == ["blorpx"]
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="DictionaryServices is macOS-only")
@@ -298,7 +314,7 @@ def test_c_conjugates_the_word_under_the_cursor(monkeypatch):
     _, footer = _run(app, "ctrl+l", "w", "C")
     assert asked[0] == ("verbe", ("fr",))  # the word under the cursor, in the entry's language
     assert opened == [("fr", "verbe", "parler")]
-    assert "Conjugate" in footer and "Visual" in footer
+    assert "Conjugate" in footer and "Define" in footer
 
 
 def test_c_says_not_a_verb(monkeypatch):
@@ -401,12 +417,11 @@ def test_visual_line_and_swap():
     assert b.offset == LONG.plain.index("comma")  # o: back to where the selection began
 
 
-def test_entry_keys_counts_and_find(monkeypatch):
+def test_entry_keys_and_find(monkeypatch):
     app, asked, _ = _app_with(monkeypatch, None)
-    _run(app, "ctrl+l", "f", "b", "y", "e", "2", "y", "w", "y", "dollar_sign", "underscore", "y", "f", "e")
+    _run(app, "ctrl+l", "f", "b", "y", "e", "y", "w", "y", "dollar_sign", "underscore", "y", "f", "e")
     # entry text: "parler verbe intransitif"; fb lands on the b of "verbe"
-    assert [t for k, t in asked if k == "clipboard"] == [
-        "be", "be intransitif", "be intransitif", "parle"]
+    assert [t for k, t in asked if k == "clipboard"] == ["be", "be", "be intransitif", "parle"]
 
 
 def test_german_capitalized_words_are_not_verbs(monkeypatch):
@@ -451,7 +466,101 @@ def test_ctrl_with_cyrillic_layout_is_translated_even_while_typing(monkeypatch):
 def test_plain_l_stays_in_the_dictionary_list(monkeypatch):
     app, *_ = _app_with(monkeypatch, ("fr", "parler"))
     _, footer = _run(app, "l")
-    assert "Visual" not in footer  # still in the list: the entry's keys aren't shown
+    assert "Define" not in footer  # still in the list: the entry's keys aren't shown
     app, *_ = _app_with(monkeypatch, ("fr", "parler"))
     _, footer = _run(app, "ctrl+l")
-    assert "Visual" in footer
+    assert "Define" in footer
+
+
+# ------------------------------------------------------------ d / gd: look up a word in the entry
+
+def test_same_language():
+    from lexis.search import same_language
+
+    fr = fake("French", "Multi", "com.apple.dictionary.fr.Multi")
+    en = fake("English", "ODE", "com.apple.dictionary.ODE")
+    fr_en = fake("Fr–En", "Oxford French", "com.apple.dictionary.fr-en.oup")
+    de_en = fake("De–En", "Oxford German", "com.apple.dictionary.de-en.oup")
+    odd = fake("Odd", "Odd", "com.example.Odd")
+    ds = [fr, en, fr_en, de_en, odd]
+    assert same_language(ds, fr) == [fr]
+    assert same_language(ds, en) == [en]
+    assert same_language(ds, fr_en) == [fr_en]
+    assert same_language(ds, odd) == [odd]
+
+
+def _gd_app(monkeypatch):
+    from lexis.dcs import Record
+    from lexis.tui.app import LexisApp
+
+    def record(hw, body):
+        x = f'<html {NS}><body><d:entry class="entry"><span class="hw">{hw}</span> {body}</d:entry></body></html>'
+        return Record(hw, x, f"{hw} {body}")
+
+    fr = fake("French", "Multi", "com.apple.dictionary.fr.Multi")
+    en = fake("English", "ODE", "com.apple.dictionary.ODE")
+    asked = []
+    fr_entries = {"blorp": record("blorp", "petit flarn vert"), "flarn": record("flarn", "animal")}
+    fr.lookup = lambda w: asked.append(("fr", w)) or ([fr_entries[w]] if w in fr_entries else [])
+    en.lookup = lambda w: asked.append(("en", w)) or ([record(w, "English")] if w in ("blorp", "vert") else [])
+    fr.completions = en.completions = lambda prefix, limit=20: []
+    app = LexisApp([fr, en], query="blorp")
+    app._to_clipboard = lambda text: None
+    return app, asked
+
+
+def test_d_looks_up_the_word_in_the_same_language_and_ctrl_o_goes_back(monkeypatch):
+    import asyncio
+
+    from lexis.tui.entry import EntryView
+
+    app, asked = _gd_app(monkeypatch)
+
+    async def run():
+        async with app.run_test(size=(100, 30)) as pilot:
+            await pilot.pause(0.4)
+            await app.workers.wait_for_complete()
+            await pilot.press("ctrl+l")
+            await pilot.pause()
+            entry = app.query_one("#entry", EntryView)
+            await pilot.press("w", "w", "d")  # on "flarn"
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert ("en", "flarn") not in asked  # only French dictionaries
+            assert app.word == "flarn" and len(app.hits) == 1
+            assert entry.buffer.text.plain.startswith("flarn animal")
+            assert app.query_one("#search").value == "flarn"
+            assert app.focused is entry
+            await pilot.press("ctrl+o")
+            await pilot.pause()
+            assert app.word == "blorp" and len(app.hits) == 2
+            assert entry.buffer.word_under_cursor() == "flarn"  # cursor where d left it
+            await pilot.press("w", "g", "d")  # gd, the alias; "vert": an English word, not a French one
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert app.word == "blorp"
+            return [n.message for n in app._notifications]
+
+    notes = asyncio.run(run())
+    assert "No entry for “vert” in this language." in notes
+
+
+def test_hiding_the_sidebar_focuses_the_entry(monkeypatch):
+    import asyncio
+
+    from lexis.tui.entry import EntryView
+
+    app, _, _ = _app_with(monkeypatch, None)
+
+    async def run():
+        async with app.run_test(size=(100, 30)) as pilot:
+            await pilot.pause(0.4)
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert app.focused is app.query_one("#results")
+            await pilot.press("H")
+            await pilot.pause()
+            return app.focused is app.query_one("#entry", EntryView)
+
+    assert asyncio.run(run())
+

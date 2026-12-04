@@ -48,9 +48,11 @@ or limit them for one session with [b]lexis -d[/b] NAME.
 [b]gg  G [/b] top / bottom
 [b]yy  Y [/b] in the list: copy this entry / every entry
 
-In the entry, the cursor moves like vim's (counts work: 3w, 2j):
+In the entry, the cursor moves like vim's (no counts):
 [b]h j k l  w b e ge  W B E  0 ^ _ $  f t F T ; ,  {{ }}[/b]
 [b]v V o[/b] select;  [b]y[/b] + any motion yanks ([b]yiw yaw y$ yf, yy[/b])
+[b]d     [/b] look up the word under the cursor (or the selection), same language
+[b]^o    [/b] back to the entry before [b]d[/b]
 [b]C     [/b] conjugate the verb under the cursor (needs Conjugo)
 [b]H     [/b] hide the sidebar
 [b]?     [/b] this page / back to the entry
@@ -101,6 +103,7 @@ class LexisApp(App):
         Binding("ctrl+u", "move(-10)", "Half page up", show=False),
         Binding("g", "top", "Top", show=False),
         Binding("G", "bottom", "Bottom", show=False),
+        Binding("ctrl+o", "back", "Back", show=False),  # undoes d, like vim's jump list
         Binding("question_mark", "home", "Help", key_display="?"),
         Binding("q", "ask_quit", "Quit"),
         # Separate action so ctrl+q passes check_action while the search box has focus.
@@ -120,6 +123,7 @@ class LexisApp(App):
         self._debounce: Timer | None = None
         self._chord: tuple[str, float] | None = None  # first key of gg / yy, and when
         self._theme_before: str | None = None  # set while the theme picker is open
+        self._history: list[tuple] = []  # what d left, for Ctrl-o (see _snapshot)
 
     # ------------------------------------------------------------ layout
     def compose(self) -> ComposeResult:
@@ -193,19 +197,22 @@ class LexisApp(App):
             msg = "[dim]no match[/dim]"
         else:
             msg = f"[dim]{len(self.hits)} of {total} dictionaries[/dim]"
-            if self.matched and self.matched != self.word:
-                msg += f" [dim]· {self.matched}[/dim]"  # base verb of a pronominal, or a completed word
+            found = self._found()
+            if len(found) == 1:  # base verb of a pronominal, or one completed word
+                msg += f" [dim]· {found[0]}[/dim]"
         self.query_one("#sidehelp", Static).update(msg)
 
     # ------------------------------------------------------------ search
     @on(Input.Changed, "#search")
     def _typed(self, event: Input.Changed) -> None:
+        self._history.clear()  # a new search starts a new trail of d jumps
         if self._debounce:
             self._debounce.stop()
         self._debounce = self.set_timer(DEBOUNCE, lambda: self.lookup(event.value))
 
     @on(Input.Submitted, "#search")
     def _submitted(self, event: Input.Submitted) -> None:
+        self._history.clear()
         if self._debounce:
             self._debounce.stop()
         self.lookup(event.value, focus_list=True)
@@ -260,11 +267,18 @@ class LexisApp(App):
         if focus_list:
             self._focus_list()
 
-    @staticmethod
-    def _option(d: dcs.Dictionary, recs: list[dcs.Record]) -> Option:
+    def _found(self) -> list[str]:
+        """The headwords found instead of the query (completions differ per dictionary)."""
+        if not self.matched or self.matched == self.word:
+            return []
+        return list(dict.fromkeys(recs[0].headword for _, recs in self.hits))
+
+    def _option(self, d: dcs.Dictionary, recs: list[dcs.Record]) -> Option:
         text = Text(d.short_name)
         if len(recs) > 1:
             text.append(f"  {len(recs)}", style="dim")
+        if len(self._found()) > 1:  # each dictionary completed the query its own way
+            text.append(f"  {recs[0].headword}", style="dim")
         return Option(text)
 
     @on(OptionList.OptionHighlighted, "#results")
@@ -367,8 +381,8 @@ class LexisApp(App):
     def action_toggle_side(self) -> None:
         side = self.query_one("#side")
         side.display = not side.display
-        if not side.display and self.focused is self.query_one("#results"):
-            self.query_one("#main").focus()
+        if not side.display:
+            self._focus_entry()  # the entry's cursor, ready to move (user's call, 2026-12-03)
 
     # ------------------------------------------------------------ yank
     def action_yank(self) -> None:
@@ -390,6 +404,55 @@ class LexisApp(App):
         self._to_clipboard(text)
         shown = text if len(text) <= 40 else text[:39] + "…"
         self.notify(f"yanked “{shown}”", timeout=1.5)
+
+    # ------------------------------------------------------------ d (define) and Ctrl-o
+    def go_to_definition(self, word: str) -> None:
+        """d in the entry: look `word` up in the dictionaries of the entry's language."""
+        if self.current is None:
+            return
+        here = self.hits[self.current][0]
+        self._define(word, search.same_language(self.dictionaries, here))
+
+    @work(exclusive=True, thread=True, group="lookup")
+    def _define(self, word: str, dictionaries: list[dcs.Dictionary]) -> None:
+        matched, hits = search.lookup(dictionaries, word)
+        self.call_from_thread(self._jump, word, matched, hits)
+
+    def _jump(self, word: str, matched: str, hits) -> None:
+        if not hits:
+            self.notify(f"No entry for “{word}” in this language.", timeout=1.5)
+            return
+        self._history.append(self._snapshot())
+        self._set_query(word)
+        self._show_hits(word, hits, focus_list=False, matched=matched)
+
+    def _snapshot(self) -> tuple:
+        entry = self.query_one("#entry", EntryView)
+        offset = entry.buffer.offset if entry.buffer else 0
+        return (self.query_one("#search", Input).value, self.word, self.matched,
+                self.hits, self.current, offset)
+
+    def action_back(self) -> None:
+        """Ctrl-o: back to the entry, dictionary list and cursor that d left."""
+        if not self._history:
+            return
+        query, self.word, self.matched, self.hits, current, offset = self._history.pop()
+        self._set_query(query)
+        results = self.query_one("#results", OptionList)
+        results.set_options(self._option(d, recs) for d, recs in self.hits)
+        results.highlighted = current
+        self._update_sidehelp()
+        self.show(current, force=True)
+        # After the refresh, so the restored entry is laid out before scrolling to the cursor.
+        self.call_after_refresh(self.query_one("#entry", EntryView).move_cursor, offset)
+
+    def _set_query(self, text: str) -> None:
+        """Show `text` in the search box without searching every dictionary for it."""
+        if self._debounce:
+            self._debounce.stop()
+        box = self.query_one("#search", Input)
+        with box.prevent(Input.Changed):
+            box.value = text
 
     # ------------------------------------------------------------ Conjugo link
     def action_conjugate(self) -> None:

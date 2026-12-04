@@ -93,13 +93,17 @@ returns from conj), so captures show "Lexis", not the command.
   which move by screen line (gj/gk). `w` with no next word goes to the end (vim; makes
   `yw` on the last word work). A failed f/t yanks nothing.
 - `EntryView.on_key` runs before the widget's bindings: after f/F/t/T it consumes the next
-  key as the character to find (so "fw" doesn't also fire w). Counts accumulate in
-  `count`; `0` is a motion unless it continues a count; `3yw` multiplies `op_count`.
+  key as the character to find (so "fw" doesn't also fire w).
+- No vim counts in the entry (user's call, 2026-12-03): keep the motions basic. Digits
+  do nothing but `0` (line start). Jumping to sense numbers was tried and dropped:
+  dictionaries number senses differently (1, A, A.1, a). `Buffer`'s `count` arguments
+  remain but the entry passes 1.
 - Token scans must start at a whitespace boundary (`_scan_from`): a regex started inside
   a word splits it ("blorp" from offset 1 is "lorp").
 - `EntryView` keys are widget bindings (they beat the app's j/k/y/g/G while the entry has
   focus) dispatched to `action_key`, with a tiny operator state (`y`, `yi`, `g`). Its
-  shown bindings (j/k Move, yy Yank, v Visual) make the footer context-aware.
+  shown bindings (j/k Move, d Define, yy Yank) make the footer context-aware; with C it is
+  66 of 80 columns, so check the width before adding one.
 - Cursor/selection colors come from theme variables (`block-cursor-*`,
   `screen-selection-*`) blended onto the background (`_color`): rich's `reverse` is lost
   when Textual converts rich Text, and theme values may be `transparent` or have alpha.
@@ -108,6 +112,16 @@ returns from conj), so captures show "Lexis", not the command.
   Textual parses `\x08` (Ctrl-h) as `backspace`, so the binding is `ctrl+h,backspace`.
   Outside the entry, plain `h` still focuses the list, but plain `l` does nothing:
   only `Ctrl-l` enters the entry (user's call, 2026-11-29).
+
+- `d` (free: the entry is read-only, no delete operator; `gd`, vim's "go to definition",
+  is an alias; user's call, 2026-12-03) calls
+  `app.go_to_definition`: `search.lookup` on `search.same_language` (monolingual: the
+  monolingual dictionaries of that language; bilingual or unknown: that dictionary
+  alone, which has both directions; user's call, 2026-12-03), in
+  the "lookup" worker group. A hit pushes `_snapshot()` (query, hits, dictionary, cursor
+  offset) on `_history`; `Ctrl-o` pops it. A new search clears the history. The search
+  box is set under `box.prevent(Input.Changed)`, or the debounce would search every
+  dictionary and undo the language restriction.
 
 - **Non-Latin keyboard layouts** (`tui/layout.py`, same file in both apps): `App.on_event`
   sees every key first; outside an Input it rewrites a non-Latin letter to the Latin key
@@ -139,11 +153,14 @@ returns from conj), so captures show "Lexis", not the command.
 - Pronominal fallback (`search.base_forms`): Apple's dictionaries resolve inflected
   forms (parlerions → parler) but not "se lever"/"levantarse"; those are retried as the
   base verb, only when the query itself finds nothing.
-- Completion fallback (`search.completion`, after `base_forms`): Dictionary.app shows
-  the first headword starting with the query; exact lookup (`SEARCH_EXACT`) doesn't.
-  On a miss, `Dictionary.completions` (method `SEARCH_PREFIX`, headwords only) gives
-  that headword, retried with up to `MAX_TRIM` final characters dropped (typos:
-  работаты → работать), never below `MIN_PREFIX`; then it is looked up exactly.
+- Completion fallback (`search.completions`, after `base_forms`): Dictionary.app shows
+  each dictionary's first headword starting with the query; exact lookup
+  (`SEARCH_EXACT`) doesn't. On a miss, every dictionary's `completions` (method
+  `SEARCH_PREFIX`, headwords only) gives its own headword ("invec": invected in
+  English, invecchiare in Italian), each then looked up exactly in its own dictionary.
+  Typos: up to `MAX_TRIM` final characters dropped, one level for all dictionaries at
+  once, never below `MIN_PREFIX`. When headwords differ, the sidebar shows each one
+  (`_found`) and `-p` lists them all.
 
 ## Known rough edges
 

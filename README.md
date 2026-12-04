@@ -44,9 +44,10 @@ lexis -l                 # list the enabled dictionaries
   Conjugo; quitting Conjugo brings you back. Conjugo's `D` does the reverse.
 - **Pronominal verbs:** *se lever*, *levantarse* or *andarsene* have no entry
   of their own in Apple's dictionaries, so Lexis looks up the base verb.
-- **Partial words:** a query with no entry is completed to the first headword
-  that starts with it, as in Dictionary.app (*abandonn* → *abandonner*), also
-  after dropping up to two final characters, which catches a typo at the end.
+- **Partial words:** a query with no entry is completed, as in Dictionary.app:
+  each dictionary shows its own first headword that starts with it (*invec* is
+  *invected* in English, *invecchiare* in Italian). Up to two final characters
+  are dropped if needed, which catches a typo at the end.
 - **Scriptable:** `-p` prints plain text (also the default when the output is
   piped), `-j` prints JSON, and `-d` or `-L` restrict a lookup to some
   dictionaries or one language.
@@ -66,7 +67,7 @@ The footer lists the main keys for the pane you are in.
 | `Ctrl-h` / `Ctrl-l` | focus the dictionary list / the entry |
 | `j` / `k`, `Ctrl-d` / `Ctrl-u` | down / up in the focused pane |
 | `gg` / `G` | first / last dictionary, or top / bottom of the entry |
-| `H` | hide/show the dictionary sidebar |
+| `H` | hide/show the dictionary sidebar (hiding it moves you to the entry) |
 | `C` | conjugate the verb under the cursor, or the headword from the list (needs Conjugo) |
 | `?` | home page with the key list; again to go back to the entry |
 | `q` | quit (asks first: `y`/`q`/`Enter` quits, `n`/`Esc` stays); `Ctrl-q` quits at once |
@@ -74,7 +75,7 @@ The footer lists the main keys for the pane you are in.
 
 In the dictionary list, `yy` copies the entry on screen as plain text and `Y`
 the entries from every dictionary. In the entry, the cursor works like vim's,
-counts included (`3w`, `2j`, `3yy`):
+without counts (`3w` is just `w`).
 
 | Key | Action |
 |---|---|
@@ -87,6 +88,13 @@ counts included (`3w`, `2j`, `3yy`):
 | `y` + any motion | yank (`yw`, `y$`, `y_`, `yf,`, `y}`…); in visual mode, the selection |
 | `yiw` `yaw` `yiW` `yaW` | yank the word (`a`: with the spaces after it) |
 | `yy` / `Y` | yank the line |
+| `d` (or `gd`) | look up the word under the cursor (in visual mode, the selection) |
+| `Ctrl-o` | back to the entry you were reading before `d` |
+
+`d` stays in the entry's language: from a French dictionary it searches only
+French dictionaries. From a bilingual one (French–English) it searches that
+dictionary alone, which has both directions. Inflected forms work as in the
+search box.
 
 With a Cyrillic (or other non-Latin) keyboard layout active, the keys still
 work: a letter counts as the Latin key in the same place. On macOS the mapping

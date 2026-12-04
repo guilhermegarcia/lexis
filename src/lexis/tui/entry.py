@@ -1,17 +1,19 @@
 """The entry pane: styled entry text with a free vim cursor (see buffer.py).
 
-Keys, while the entry has focus (counts work: 3w, 2j, 3yy):
+Keys, while the entry has focus (no vim counts: user's call, 2026-12-03):
   h j k l, arrows            move (j/k by screen line, like vim's gj/gk)
   w b e ge, W B E gE         word and WORD motions
   0 ^ _ $                    line start, first non-blank, end (the whole line)
   f F t T + char, ; ,        find a character on the line, repeat, reverse
   { }  gg G  Ctrl-d Ctrl-u   previous/next entry, top/bottom, half page
   v V o                      visual / visual line mode, swap ends; Esc leaves
-  y + any motion             yank (yw y$ y_ yf, y} 3yy...), yy/Y the line
+  y + any motion             yank (yw y$ y_ yf, y}...), yy/Y the line
   yiw yaw yiW yaW            yank a word (a: with the spaces after it)
   y in visual mode           yank the selection
-Yanks go to the clipboard through the app. The app's own C key reads
-`word_under_cursor()`.
+  d (or gd)                  look up the word under the cursor (the selection in
+                             visual mode) in dictionaries of the same language
+Yanks go to the clipboard through the app, and d asks the app to look the word
+up (`go_to_definition`). The app's own C key reads `word_under_cursor()`.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ from textual.widgets import Static
 
 from .buffer import CHAR_MOTIONS, Buffer
 
-# key name -> token handled by action_key. Footer entries: j/k, yy, v (C is the app's).
+# key name -> token handled by action_key. Footer entries: j/k, d, yy (C is the app's); v made room for d within 80 columns.
 _KEYS = {
     "h": "h", "left": "h", "l": "l", "right": "l",
     "j": "j", "down": "j", "k": "k", "up": "k",
@@ -35,12 +37,11 @@ _KEYS = {
     "home": "0", "end": "$",
     "f": "f", "F": "F", "t": "t", "T": "T", "semicolon": ";", "comma": ",",
     "left_curly_bracket": "{", "right_curly_bracket": "}",
-    "g": "g", "G": "G", "ctrl+d": "ctrl+d", "ctrl+u": "ctrl+u",
+    "g": "g", "d": "d", "G": "G", "ctrl+d": "ctrl+d", "ctrl+u": "ctrl+u",
     "y": "y", "Y": "Y", "i": "i", "a": "a", "v": "v", "V": "V", "o": "o",
     "escape": "escape",
-    **{d: d for d in "123456789"},
 }
-_SHOWN = {"j": ("j/k", "Move"), "y": ("yy", "Yank"), "v": ("v", "Visual")}
+_SHOWN = {"j": ("j/k", "Move"), "d": ("d", "Define"), "y": ("yy", "Yank")}
 MOTIONS = {"h", "l", "j", "k", "w", "b", "e", "W", "B", "E", "0", "^", "_", "$",
            "G", "{", "}", ";", ","}
 
@@ -58,10 +59,8 @@ class EntryView(Static, can_focus=True):
         self._reset()
 
     def _reset(self) -> None:
-        """Forget a half-typed command (count, operator, prefix)."""
-        self.count = ""     # digits typed so far
+        """Forget a half-typed command (operator, prefix)."""
         self.op = ""        # "y" while an operator waits for its motion
-        self.op_count = 1   # count typed before the operator (3yw = 3 * yw)
         self.prefix = ""    # "g", "i"/"a" (text object), or f/F/t/T waiting for a char
 
     # ------------------------------------------------------------ content
@@ -70,6 +69,12 @@ class EntryView(Static, can_focus=True):
         self.buffer = Buffer(text, self.size.width or 80)
         self._reset()
         self._redraw()
+
+    def move_cursor(self, offset: int) -> None:
+        """Put the cursor at `offset` and scroll to it (Ctrl-o after gd)."""
+        if self.buffer:
+            self.buffer.move_to(offset)
+            self._redraw(follow=True)
 
     def set_message(self, text: Text) -> None:
         """Show a message with no cursor (no entry, no match)."""
@@ -149,9 +154,6 @@ class EntryView(Static, can_focus=True):
         b = self.buffer
         if b is None:
             return
-        if tok.isdigit() and not self.prefix and (tok != "0" or self.count):
-            self.count += tok  # 0 is a motion unless it continues a count
-            return
         if tok == "escape":
             self._reset()
             b.anchor = None
@@ -161,6 +163,8 @@ class EntryView(Static, can_focus=True):
         if prefix == "g":
             if tok in ("g", "e", "E"):
                 self._motion({"g": "gg", "e": "ge", "E": "gE"}[tok])
+            elif tok == "d" and not self.op:
+                self._define()
             else:
                 self._reset()
             return
@@ -175,7 +179,7 @@ class EntryView(Static, can_focus=True):
             return
         if self.op:  # y is waiting for its motion
             if tok == "y":
-                self._finish(b.lines_span(self._take_count()))
+                self._finish(b.lines_span())
             elif tok in ("i", "a"):
                 self.prefix = tok
             elif tok in MOTIONS:
@@ -189,10 +193,13 @@ class EntryView(Static, can_focus=True):
                 b.anchor = None
                 self._redraw()
             else:
-                self.op, self.op_count, self.count = "y", int(self.count or 1), ""
+                self.op = "y"
+            return
+        if tok == "d":  # free: the entry is read-only, so there's no delete operator
+            self._define()
             return
         if tok == "Y":
-            self._yank(b.lines_span(self._take_count()))
+            self._yank(b.lines_span())
         elif tok in ("v", "V"):
             b.toggle_visual(linewise=tok == "V")
         elif tok == "o":
@@ -203,22 +210,26 @@ class EntryView(Static, can_focus=True):
         elif tok in MOTIONS:
             self._motion(tok)
             return
-        self.count = ""
         self._redraw(follow=True)
-
-    def _take_count(self) -> int:
-        n = self.op_count * int(self.count or 1)
-        self.count, self.op_count = "", 1
-        return n
 
     def _motion(self, motion: str, char: str = "") -> None:
         """Move, or, if y is waiting, yank from the cursor to where the motion goes."""
         b = self.buffer
         if self.op:
-            self._finish(b.span(motion, self._take_count(), char))
+            self._finish(b.span(motion, 1, char))
             return
-        b.move(motion, self._take_count(), char)
+        b.move(motion, 1, char)
         self._redraw(follow=True)
+
+    def _define(self) -> None:
+        """d / gd: look up the word under the cursor (in visual mode, the selection)."""
+        b = self.buffer
+        self._reset()
+        word = b.selected_text() if b.anchor is not None else b.word_under_cursor()
+        b.anchor = None
+        self._redraw()
+        if word and word.strip():
+            self.app.go_to_definition(" ".join(word.split()))
 
     def _finish(self, text: str) -> None:
         self._reset()
