@@ -39,6 +39,9 @@ lexis -l                 # list the enabled dictionaries
   dictionaries with an entry, and stays on the same dictionary as you search.
 - **A cursor in the entry:** move through an entry with vim motions and yank
   a word, a line or a visual selection.
+- **Look up as you read:** `d` on a word in an entry opens its own entry,
+  in the same language (from a French dictionary, only French ones); `Ctrl-o`
+  goes back.
 - **Conjugation:** with [Conjugo](https://github.com/guilhermegarcia/conj)
   installed, `C` on a verb (*parlerions*, *went*) opens its conjugation in
   Conjugo; quitting Conjugo brings you back. Conjugo's `D` does the reverse.
