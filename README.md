@@ -153,7 +153,7 @@ up; nothing needs configuring:
 
 ```sh
 uv tool install git+https://github.com/guilhermegarcia/lexis
-uv tool install git+https://github.com/guilhermegarcia/conj
+uv tool install conjugo        # Conjugo is "conjugo" on PyPI; the command is conj
 ```
 
 - In Lexis, `C` opens Conjugo on the verb under the cursor (or, from the
