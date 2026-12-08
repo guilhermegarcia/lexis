@@ -1,5 +1,8 @@
 # Lexis
 
+[![tests](https://github.com/guilhermegarcia/lexis/actions/workflows/tests.yml/badge.svg)](https://github.com/guilhermegarcia/lexis/actions/workflows/tests.yml)
+[![PyPI](https://img.shields.io/pypi/v/lexis-tui)](https://pypi.org/project/lexis-tui/)
+
 The dictionaries you have enabled in macOS Dictionary.app, in the terminal.
 Lexis reads them through macOS itself, shows every dictionary that has an
 entry for a word, and runs from the `lexis` command.
@@ -7,12 +10,12 @@ entry for a word, and runs from the `lexis` command.
 By **Guilherme D. Garcia**. Built with [Claude Code](https://claude.com/claude-code)
 (see [How it was made](#how-it-was-made)).
 
-![Lexis with the entry cursor in a dictionary entry for "lexis"](docs/screenshot.png)
+![Lexis with the entry cursor in a dictionary entry for "lexis"](https://raw.githubusercontent.com/guilhermegarcia/lexis/main/docs/screenshot.png)
 
 *The screenshots use demo dictionaries written for this README; on your Mac,
 Lexis shows your own (see [Dictionary content and copyright](#dictionary-content-and-copyright)).*
 
-![Lexis's help page with the key list](docs/help.png)
+![Lexis's help page with the key list](https://raw.githubusercontent.com/guilhermegarcia/lexis/main/docs/help.png)
 
 ```
 lexis                    # open the TUI
@@ -118,13 +121,14 @@ dictionary list (except in the search box, where it deletes).
 You need macOS and [uv](https://docs.astral.sh/uv/). Then:
 
 ```sh
-uv tool install git+https://github.com/guilhermegarcia/lexis
+uv tool install lexis-tui
 ```
 
-That puts `lexis` on your PATH. To update, run `uv tool upgrade lexis` (or,
-from a clone, `git pull && uv tool install --reinstall .`).
+That puts `lexis` on your PATH. The package is `lexis-tui` (the name `lexis` is taken on
+PyPI); the command is `lexis`. To update, run `uv tool upgrade lexis-tui`. The latest code
+from GitHub: `uv tool install git+https://github.com/guilhermegarcia/lexis`.
 
-To try it without installing: `uvx --from git+https://github.com/guilhermegarcia/lexis lexis`.
+To try it without installing: `uvx --from lexis-tui lexis`.
 
 To change which dictionaries Lexis shows, or their order, open Dictionary.app →
 Settings. Changes apply the next time you start `lexis`. To download more
@@ -152,7 +156,7 @@ conjugator by the same author, with the same keys. Install both and they link
 up; nothing needs configuring:
 
 ```sh
-uv tool install git+https://github.com/guilhermegarcia/lexis
+uv tool install lexis-tui      # Lexis is "lexis-tui" on PyPI; the command is lexis
 uv tool install conjugo        # Conjugo is "conjugo" on PyPI; the command is conj
 ```
 

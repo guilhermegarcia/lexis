@@ -187,3 +187,14 @@ returns from conj), so captures show "Lexis", not the command.
 - Python only via uv (`uv run`, `uv add`), never pip.
 - The user's shell prints a harmless `_uv_dropbox_guard: command not found`; filter it out.
 - `ls`/`rm` are aliased in the user's zsh: use `command ls` / `command rm`.
+
+## Releases (user's call, 2026-12-08)
+
+- On PyPI as `lexis-tui` (the name `lexis` is taken); the module and command stay `lexis`, and
+  `version("lexis-tui")` in `__init__.py` must match the distribution name.
+- `.github/workflows/publish.yml` publishes through PyPI trusted publishing (no token;
+  environment `pypi`), as in biblio and conj: `uv version --bump patch`, commit, push, then
+  `git tag vX.Y.Z && git push origin vX.Y.Z`. Never tag without the user's go-ahead.
+- CI (`tests.yml`) runs on macOS only (DictionaryServices); tests needing an enabled
+  dictionary skip themselves on runners without one. README images use absolute
+  raw.githubusercontent.com URLs so PyPI shows them.

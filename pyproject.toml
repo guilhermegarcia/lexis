@@ -1,7 +1,7 @@
 [project]
-name = "lexis"
+name = "lexis-tui"
 version = "0.2.0"
-description = "Lexis: terminal interface to the dictionaries enabled in macOS Dictionary.app"
+description = "The dictionaries enabled in macOS Dictionary.app, in a vim-keyed terminal interface"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -9,17 +9,33 @@ authors = [
     { name = "Guilherme D. Garcia", email = "guilherme.garcia@lli.ulaval.ca" }
 ]
 requires-python = ">=3.12"
+keywords = ["dictionary", "macos", "tui", "textual", "vim", "linguistics"]
 classifiers = [
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
+    "Environment :: MacOS X",
+    "Intended Audience :: Science/Research",
     "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Text Processing :: Linguistic",
 ]
 dependencies = [
     "textual>=8.2.8",
 ]
 
+[project.urls]
+Homepage = "https://github.com/guilhermegarcia/lexis"
+Issues = "https://github.com/guilhermegarcia/lexis/issues"
+
 [project.scripts]
 lexis = "lexis.cli:main"
+
+# Published on PyPI as "lexis-tui" (the name "lexis" there is another project); the module
+# and the command stay "lexis".
+[tool.uv.build-backend]
+module-name = "lexis"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
