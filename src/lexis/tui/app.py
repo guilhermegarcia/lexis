@@ -41,6 +41,8 @@ Type a word or phrase. Only dictionaries with an entry are listed.
 Choose dictionaries and their order in Dictionary.app → Settings,
 or limit them for one session with [b]lexis -d[/b] NAME.
 
+[b $accent]Ctrl-p[/] [b]menu: theme, sidebar, help, quit[/b]
+
 [b]Esc   [/b] leave the search box (to the dictionaries)
 [b]/     [/b] back to the search box
 [b]^h ^l [/b] dictionaries / entry (also h outside the entry)
@@ -57,10 +59,8 @@ In the entry, the cursor moves like vim's (no counts):
 [b]H     [/b] hide the sidebar
 [b]?     [/b] this page / back to the entry
 [b]q     [/b] quit (Ctrl-q: without asking)
-[b]Ctrl-p[/b] menu: theme, sidebar, help, quit
 
-[dim]Entries come from your Mac's own dictionaries.
-Built with Claude Code[/dim]
+[dim]Entries come from your Mac's own dictionaries.[/dim]
 """
 
 
@@ -105,11 +105,11 @@ class LexisApp(App):
         Binding("g", "top", "Top", show=False),
         Binding("G", "bottom", "Bottom", show=False),
         Binding("ctrl+o", "back", "Back", show=False),  # undoes d, like vim's jump list
+        Binding("ctrl+p", "menu", "Menu", key_display="^p"),
         Binding("question_mark", "home", "Help", key_display="?"),
-        Binding("q", "ask_quit", "Quit"),
+        Binding("q", "ask_quit", "Quit", show=False),  # in the ^p menu and on the help page
         # Separate action so ctrl+q passes check_action while the search box has focus.
         Binding("ctrl+q", "hard_quit", "Quit", show=False, priority=True),
-        Binding("ctrl+p", "menu", "Menu", show=False),
     ]
 
     def __init__(self, dictionaries: list[dcs.Dictionary], query: str = "",

@@ -87,8 +87,8 @@ returns from conj), so captures show "Lexis", not the command.
   (`_focus_list`), not the entry: users switch dictionaries more than they scroll one entry
   (user's call, 2026-11-27). The footer shows `^h/^l` and `j/k` (one entry per pair via
   `key_display`). Textual hides printable bindings from the footer while the Input has focus.
-- Footer: `Footer(compact=True, show_command_palette=False)`; `H` and `Ctrl-p` only on the
-  help page. Same as conj, whose longer key list must fit 80 columns.
+- Footer: `Footer(compact=True, show_command_palette=False)`; `^p Menu` in the footer and
+  first on the help page (highlighted); `q` and `H` only on the help page (as in conj). Same as conj, whose longer key list must fit 80 columns.
 - The sidebar lists only dictionaries with hits; `_show_hits` keeps the same dictionary
   selected across lookups. Lookups run in a thread worker (`exclusive=True`), debounced.
 - Test headlessly with `App.run_test()` + Pilot. Stub `app._to_clipboard` in tests, or
