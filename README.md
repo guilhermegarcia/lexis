@@ -74,7 +74,7 @@ The footer lists the main keys for the pane you are in.
 | `C` | conjugate the verb under the cursor, or the headword from the list (needs Conjugo) |
 | `?` | home page with the key list; again to go back to the entry |
 | `q` | quit (asks first: `y`/`q`/`Enter` quits, `n`/`Esc` stays); `Ctrl-q` quits at once |
-| `Ctrl-p` | command palette, including a theme picker that previews each theme |
+| `Ctrl-p` | menu (`j`/`k`, `Enter`): theme (previewed as you move), sidebar, help, quit |
 
 In the dictionary list, `yy` copies the entry on screen as plain text and `Y`
 the entries from every dictionary. In the entry, the cursor works like vim's,

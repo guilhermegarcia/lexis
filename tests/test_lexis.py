@@ -564,3 +564,26 @@ def test_hiding_the_sidebar_focuses_the_entry(monkeypatch):
 
     assert asyncio.run(run())
 
+
+
+def test_ctrl_p_menu(monkeypatch):
+    import asyncio
+    from lexis.tui.app import LexisApp
+    from lexis.tui.menu import MenuScreen, ThemeScreen
+
+    async def run():
+        app = LexisApp([], query="")
+        async with app.run_test() as pilot:
+            await pilot.press("ctrl+p")
+            await pilot.pause()
+            assert isinstance(app.screen, MenuScreen)
+            assert [i.label for i in app.screen.items] == ["Theme", "Sidebar", "Help", "Quit"]
+            before = app.theme
+            await pilot.press("enter", "down")  # Theme, then preview the next one
+            await pilot.pause(0.3)
+            assert isinstance(app.screen, ThemeScreen) and app.theme != before
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.theme == before
+
+    asyncio.run(run())
