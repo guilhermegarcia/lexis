@@ -124,11 +124,16 @@ def print_json(dictionaries: list[dcs.Dictionary], query: str) -> None:
     """One object per matching entry, dictionaries in the user's order.
 
     {"found": bool, "query": str, "entries": [{"dictionary", "short_name", "id",
-    "headword", "text", "html"}]}. Keep these keys stable: plugins depend on them.
+    "languages", "headword", "text", "html", "lines"}]}. Keep these keys stable:
+    plugins depend on them. `lines` is the entry laid out with highlight groups
+    (`render.render_lines`), so a plugin can draw it without parsing XHTML.
     """
+    from .render import render_lines
+
     entries = [
         {"dictionary": d.name, "short_name": d.short_name, "id": d.identifier,
-         "headword": r.headword, "text": r.text.strip(), "html": r.xhtml}
+         "languages": list(d.languages), "headword": r.headword, "text": r.text.strip(),
+         "html": r.xhtml, "lines": render_lines(r.xhtml, r.text.strip())}
         for d, recs in (search.lookup(dictionaries, query)[1] if query else []) for r in recs
     ]
     json.dump({"found": bool(entries), "query": query, "entries": entries}, sys.stdout, ensure_ascii=False)

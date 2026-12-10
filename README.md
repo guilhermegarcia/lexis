@@ -141,13 +141,53 @@ dictionaries, tick them in the same list.
 ```json
 {"found": true, "query": "lexis",
  "entries": [{"dictionary": "<the dictionary's full name>", "short_name": "<its short name>",
-              "id": "com.apple.dictionary.…", "headword": "lexis",
-              "text": "<the entry as plain text>", "html": "<the entry as XHTML>"}]}
+              "id": "com.apple.dictionary.…", "languages": ["en"], "headword": "lexis",
+              "text": "<the entry as plain text>", "html": "<the entry as XHTML>",
+              "lines": [{"text": "<one line of the entry>", "hl": [[0, 5, "LexisHw"]]}]}]}
 ```
 
 `entries` follows your dictionary order. `text` is Apple's plain-text version
-of the entry, and `html` its XHTML. A word with no entry gives `"found": false`
-and an empty list.
+of the entry, and `html` its XHTML. `languages` is Lexis's guess at the
+dictionary's languages (empty if unknown). `lines` is the entry laid out as in
+the terminal, each line with its highlight spans: UTF-8 byte columns and a
+group named after the dictionary's class (`LexisHw` headword, `LexisPh`
+pronunciation, `LexisSn` sense number, `LexisEx` example…). A word with no
+entry gives `"found": false` and an empty list.
+
+### Neovim
+
+The repo is also a Neovim plugin (0.10 or later). `:Lexis` opens a floating
+window with the entries for the word under the cursor, styled as in the TUI.
+The plugin only draws the window: the entries come from `lexis --json`, so it
+needs Lexis installed, with `lexis` on your PATH.
+
+With lazy.nvim:
+
+```lua
+{
+  "guilhermegarcia/lexis",
+  cmd = "Lexis",
+  keys = {
+    { "\\Ldd", "<cmd>Lexis<cr>", desc = "define" },
+    { "\\Ldf", "<cmd>Lexis fr<cr>", desc = "define (French)" },
+  },
+  opts = {},
+}
+```
+
+`:Lexis {lang}` searches only that language's dictionaries. Plain `:Lexis`
+searches the spell-check language first (when `'spell'` is on with a single
+`'spelllang'`), then every enabled dictionary. In the window:
+
+| Key | Action |
+|---|---|
+| `n` / `p` | next / previous dictionary |
+| `d` | define the word under the cursor, in the same language; `Ctrl-o` goes back |
+| `C` | conjugate the word under the cursor (needs [Conjugo](https://github.com/guilhermegarcia/conj)'s plugin) |
+| `q` / `Esc` | close |
+
+Everything else is an ordinary buffer: move and yank with the usual vim keys.
+See `:help lexis` for the options and highlight groups.
 
 ## Using Lexis with Conjugo
 

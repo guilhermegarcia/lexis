@@ -47,6 +47,32 @@ def test_tail_keeps_parent_style():
     assert not spans_for(t, "plain")
 
 
+def test_render_lines_for_editors():
+    from lexis.render import render_lines
+
+    lines = render_lines(ENTRY, "")
+    assert [l["text"] for l in lines] == render_xhtml(ENTRY).plain.splitlines()
+
+    def groups(i, needle):
+        b = lines[i]["text"].encode()
+        start = b.index(needle.encode())
+        return {g for a, z, g in lines[i]["hl"] if a <= start < z}
+
+    assert "LexisHw" in groups(0, "blorp")
+    assert "LexisPh" in groups(0, "blɔrp")  # byte columns: ɔ is two bytes
+    assert "LexisPos" in groups(1, "noun")
+    assert "LexisSn" in groups(2, "1")
+    b = lines[0]["text"].encode()
+    for a, z, _ in lines[0]["hl"]:
+        b[a:z].decode()  # every span falls on character boundaries
+
+
+def test_render_lines_plain_fallback():
+    from lexis.render import render_lines
+
+    assert render_lines("<not xml", "one\ntwo") == [{"text": "one", "hl": []}, {"text": "two", "hl": []}]
+
+
 def test_bad_markup_falls_back_to_plain_text():
     assert render_record("<html><unclosed>", "fallback text").plain == "fallback text"
 
@@ -97,7 +123,10 @@ def test_json_contract(capsys):
     out = json.loads(capsys.readouterr().out)
     assert set(out) == {"found", "query", "entries"}
     if out["found"]:
-        assert set(out["entries"][0]) == {"dictionary", "short_name", "id", "headword", "text", "html"}
+        entry = out["entries"][0]
+        assert set(entry) == {"dictionary", "short_name", "id", "languages", "headword",
+                              "text", "html", "lines"}
+        assert all(set(line) == {"text", "hl"} for line in entry["lines"])
     main(["-j", "qwxzzv"])
     assert json.loads(capsys.readouterr().out) == {"found": False, "query": "qwxzzv", "entries": []}
 

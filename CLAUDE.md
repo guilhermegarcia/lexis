@@ -29,7 +29,11 @@ returns from conj), so captures show "Lexis", not the command.
 - `uv run python scripts/screenshots.py [lexis]`: the TUI on demo dictionaries, for `docs/*.png`.
 - `uv tool install --reinstall .`: refresh the global `lexis` after changes.
 - `lexis --json` (`cli.print_json`) is the contract for editor plugins: keys `found`,
-  `query`, `entries[{dictionary, short_name, id, headword, text, html}]`. Keep them stable.
+  `query`, `entries[{dictionary, short_name, id, languages, headword, text, html, lines}]`.
+  Keep them stable. `lines` (`render.render_lines`) is the entry laid out by the same
+  renderer as the TUI, with `GROUPS` (class -> `Lexis<Class>` highlight group) in place
+  of `STYLES`: `[{text, hl: [[byte_start, byte_end, group]]}]`. Byte columns, because
+  Neovim extmarks take them. A span's group is its innermost non-glue group.
 
 ## Decisions (don't relitigate without reason)
 
@@ -180,7 +184,21 @@ returns from conj), so captures show "Lexis", not the command.
 - Some labels lose a space (a label span followed directly by text); bilingual sense
   numbers sit on their own line; wrapped lines lose their hanging indent.
 - `base_forms` is naive ("universe" → "univer"); harmless because it only runs on misses.
-- Ideas: a Neovim plugin on `lexis --json` (as conj has), headword suggestions while typing.
+- Ideas: headword suggestions while typing.
+
+## Neovim plugin (`plugin/lexis.lua`, `lua/lexis/init.lua`, `doc/lexis.txt`)
+
+- Copied in shape from conj's plugin (same config keys, float, `vim.system` on the
+  JSON, `on_open` hook for tests). It draws `lines` only: no XHTML parsing in Lua.
+- `:Lexis [lang]`: explicit lang (or `b:lexis_lang`) restricts with `--lang`; with
+  none, the single spell-check language is tried first, then all dictionaries.
+- Float keys: `n`/`p` dictionaries, `d` define (entry's single language -> `--lang`,
+  else `--dict <id>`), `Ctrl-o` back (history stack in `open`), `C` closes and calls
+  `require("conjugo").lookup` with the entry's language. Close on leaving the window,
+  scheduled, so the async `d` lookup and notifications don't close it.
+- Test headlessly: `nvim --headless --clean -l script.lua` with the repo on 'rtp' and
+  `lookup({ lang = "pt", on_open = ... })`. Skip 'spell' with --clean (no pt spell file;
+  it prompts to download).
 
 ## Environment
 

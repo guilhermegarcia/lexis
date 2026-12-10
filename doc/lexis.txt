@@ -1,0 +1,82 @@
+*lexis.txt*  macOS dictionary entries from Lexis in a floating window
+
+==============================================================================
+CONTENTS                                                               *lexis*
+
+Lexis (`lexis`) reads the dictionaries enabled in macOS Dictionary.app. This
+plugin shows the entries for the word under the cursor in a floating window,
+styled as in the Lexis TUI.
+
+Requirements: macOS, Neovim 0.10+, and `lexis` on your PATH
+(`uv tool install lexis-tui`).
+
+==============================================================================
+COMMAND                                                               *:Lexis*
+
+:Lexis [{lang}]     Look up the word under the cursor. {lang} (en, fr, it,
+                    es, pt, de, ru...) searches only that language's
+                    dictionaries (as does |b:lexis_lang|). Without it, the
+                    spell-check language is searched first (only when
+                    |'spell'| is on and |'spelllang'| names a single
+                    language), then every enabled dictionary. French and
+                    Italian elisions (l'eau) and hyphenated clitics
+                    (levantou-se) are stripped. No entry: a message.
+
+When no entry has the word itself as its headword (an inflected form, a
+completion), the first line says what was found, e.g. `parlerions → parler`.
+
+In the window:
+  `n` / `p`         next / previous dictionary (wraps around)
+  `d`               define the word under the cursor, in the language of the
+                    entry it is in (a bilingual dictionary: that dictionary)
+  `<C-o>`           back to the entry before `d`
+  `C`               conjugate the word under the cursor with Conjugo's
+                    plugin (github.com/guilhermegarcia/conj), if installed
+  `q` / `<Esc>`     close (it also closes when you leave it)
+
+The rest is an ordinary buffer: move, search and yank as usual.
+
+                                                                *b:lexis_lang*
+b:lexis_lang        Only this language in this buffer, e.g.
+                    `let b:lexis_lang = 'pt'`.
+
+Map it yourself, e.g.: >lua
+    vim.keymap.set("n", "\\Ldd", "<cmd>Lexis<cr>")
+    vim.keymap.set("n", "\\Ldp", "<cmd>Lexis pt<cr>")
+<
+==============================================================================
+SETUP                                                          *lexis.setup()*
+
+>lua
+    require("lexis").setup({
+      cmd = { "lexis" },   -- how to run Lexis
+      border = "rounded",
+      width = 84,          -- widest window; long lines wrap
+      max_width = 0.9,     -- fraction of the editor
+      max_height = 0.85,
+    })
+<
+==============================================================================
+HIGHLIGHTS                                                  *lexis-highlights*
+
+Every group links to a standard one by default; override any of them.
+
+  LexisDict         dictionary name line              (Statement)
+  LexisInfo         "query → headword" line           (Special)
+  LexisHw           headword                          (Title)
+  LexisPh           pronunciation                     (Special)
+  LexisPos          part of speech                    (Type)
+  LexisSn           sense number                      (Number)
+  LexisEx           example                           (@markup.italic)
+  LexisSyn          synonym                           (String)
+  LexisTrans        translation                       (Function)
+  LexisAnt          antonym                           (WarningMsg)
+  LexisEtym         etymology                         (Comment)
+  LexisGlue         punctuation between parts         (Comment)
+
+Labels and grammar notes (LexisLbl, LexisReg, LexisGe, LexisLg, LexisGg,
+LexisSy, LexisInd, LexisAuthor) link to Comment; LexisL and LexisInf to
+Title; LexisPs to Type; LexisTr to String; LexisWork to @markup.italic;
+LexisLabelBlock (ORIGIN and similar) to Title.
+
+ vim:tw=78:ts=8:ft=help:norl:

@@ -64,12 +64,18 @@ def _is_block(classes: list[str]) -> bool:
     return not ("t_first" in classes and "hasSn" not in classes)
 
 
-def _style(classes: list[str]) -> str | None:
-    found = [STYLES[c] for c in classes if c in STYLES]
+# Editor plugins get Neovim highlight groups instead of terminal styles: one
+# group per semantic class (LexisHw, LexisPh, ...), LexisGlue for ``gp`` spans.
+GROUPS: dict[str, str] = {c: "Lexis" + c[0].upper() + c[1:] for c in STYLES if c != "x_xoLblBlk"}
+GROUPS["x_xoLblBlk"] = "LexisLabelBlock"
+
+
+def _style(classes: list[str], styles: dict[str, str], glue: str) -> str | None:
+    found = [styles[c] for c in classes if c in styles]
     if found:
         return " ".join(found)
     if "gp" in classes:
-        return "dim"
+        return glue
     return None
 
 
@@ -106,18 +112,19 @@ class _Builder:
         self.ends_space = s.endswith(" ")
 
 
-def _walk(el: ET.Element, b: _Builder, styles: list[str], depth: int) -> None:
+def _walk(el: ET.Element, b: _Builder, styles: list[str], depth: int,
+          table: dict[str, str], glue: str) -> None:
     classes = _classes(el)
     if _is_block(classes):
         b.newline(depth)
         depth += 1
-    own = _style(classes)
+    own = _style(classes, table, glue)
     if own:
         styles = styles + [own]
     current = " ".join(styles) or None
     b.add(el.text, current)
     for child in el:
-        _walk(child, b, styles, depth)
+        _walk(child, b, styles, depth, table, glue)
         # A child's tail belongs to this element; after a block child it
         # starts a fresh line at this element's depth.
         if _is_block(_classes(child)) and child.tail and child.tail.strip():
@@ -125,8 +132,12 @@ def _walk(el: ET.Element, b: _Builder, styles: list[str], depth: int) -> None:
         b.add(child.tail, current)
 
 
-def render_xhtml(xhtml: str) -> Text:
-    """Raise ValueError if the markup cannot be parsed."""
+def render_xhtml(xhtml: str, styles: dict[str, str] = STYLES, glue: str = "dim") -> Text:
+    """Raise ValueError if the markup cannot be parsed.
+
+    `styles` maps classes to span styles and `glue` styles ``gp`` spans; pass
+    `GROUPS` and "LexisGlue" for editor highlight groups (see `render_lines`).
+    """
     try:
         root = ET.fromstring(xhtml.encode("utf-8"))
     except ET.ParseError as e:
@@ -136,16 +147,45 @@ def render_xhtml(xhtml: str) -> Text:
     for i, entry in enumerate(entries or [root]):
         if i:
             b.newline(0, blank=True)
-        _walk(entry, b, [], 0)
+        _walk(entry, b, [], 0, styles, glue)
     b.text.rstrip()
     return b.text
 
 
-def render_record(xhtml: str, plain: str) -> Text:
+def render_record(xhtml: str, plain: str, styles: dict[str, str] = STYLES,
+                  glue: str = "dim") -> Text:
     """Styled entry, or the plain-text version if the XHTML will not parse."""
     if xhtml:
         try:
-            return render_xhtml(xhtml)
+            return render_xhtml(xhtml, styles, glue)
         except ValueError:
             pass
     return Text(plain)
+
+
+def render_lines(xhtml: str, plain: str) -> list[dict]:
+    """The entry laid out as for the terminal, for editor plugins.
+
+    One ``{"text": str, "hl": [[start, end, group], ...]}`` per line. Columns
+    are UTF-8 byte offsets (what Neovim's extmarks take); `group` is the
+    innermost element's group (``LexisSn``, ``LexisPh``...); ``LexisGlue``
+    only for punctuation outside any styled span.
+    """
+    text = render_record(xhtml, plain, GROUPS, "LexisGlue")
+    plain_text = text.plain
+    lines: list[dict] = []
+    start = 0
+    for line in plain_text.split("\n"):
+        end = start + len(line)
+        hl = []
+        for span in text.spans:
+            a, z = max(span.start, start), min(span.end, end)
+            if a < z and isinstance(span.style, str) and span.style:
+                # Innermost group, but glue inside a styled span keeps that style
+                # (a part of speech wrapped in gp stays LexisPos).
+                tokens = span.style.split()
+                group = next((t for t in reversed(tokens) if t != "LexisGlue"), tokens[-1])
+                hl.append([len(line[:a - start].encode()), len(line[:z - start].encode()), group])
+        lines.append({"text": line, "hl": hl})
+        start = end + 1
+    return lines
