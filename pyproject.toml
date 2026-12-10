@@ -1,6 +1,6 @@
 [project]
 name = "lexis-tui"
-version = "0.2.1"
+version = "0.3.0"
 description = "The dictionaries enabled in macOS Dictionary.app, in a vim-keyed terminal interface"
 readme = "README.md"
 license = "MIT"
