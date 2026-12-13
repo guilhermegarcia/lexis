@@ -28,7 +28,7 @@ from .menu import MENU_SCREENS, MenuItem, MenuScreen, ThemeScreen
 
 CHORD_TIMEOUT = 0.8  # seconds allowed between the two keys of gg / yy
 DEBOUNCE = 0.2
-THEME = "tokyo-night"  # Textual's built-in port of tokyonight (night variant)
+THEME = "catppuccin-mocha"  # Textual's built-in port of Catppuccin (Mocha flavor)
 # Actions allowed while the search box has focus (the rest are letters you type).
 TYPING_ACTIONS = {"focus_search", "leave_search", "menu", "hard_quit"}
 

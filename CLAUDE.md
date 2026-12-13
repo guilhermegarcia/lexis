@@ -80,7 +80,7 @@ returns from conj), so captures show "Lexis", not the command.
 
 - Copied from conj's `tui/app.py`: same bindings, `check_action` guard (while the search
   Input has focus only `TYPING_ACTIONS` fire, so letters stay typeable), `gg`/`yy` chords
-  by hand (`_second_of`, 0.8 s), `QuitScreen`, the Ctrl-p menu (`tui/menu.py`), `tokyo-night`.
+  by hand (`_second_of`, 0.8 s), `QuitScreen`, the Ctrl-p menu (`tui/menu.py`), `catppuccin-mocha`.
 - **Ctrl-p is a plain menu (user's call, 2026-12-08):** no searchable command palette
   (`ENABLE_COMMAND_PALETTE = False`). `tui/menu.py` is copied as is from biblio and shared
   with conj and lexis (keep the three in step): `MenuScreen` (j/k, Enter, Esc; 64 columns,
