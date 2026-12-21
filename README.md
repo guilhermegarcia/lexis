@@ -10,7 +10,7 @@ entry for a word, and runs from the `lexis` command.
 By **Guilherme D. Garcia**. Built with [Claude Code](https://claude.com/claude-code)
 (see [How it was made](#how-it-was-made)).
 
-![Lexis with the entry cursor in a dictionary entry for "lexis"](https://raw.githubusercontent.com/guilhermegarcia/lexis/main/docs/screenshot.png)
+![Lexis: the dictionaries with an entry for "lexis" on the left, the entry on the right](https://raw.githubusercontent.com/guilhermegarcia/lexis/main/docs/screenshot.png)
 
 *The screenshots use demo dictionaries written for this README; on your Mac,
 Lexis shows your own (see [Dictionary content and copyright](#dictionary-content-and-copyright)).*
