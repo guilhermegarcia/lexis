@@ -6,7 +6,8 @@ import argparse
 import json
 import sys
 
-from . import AUTHOR, NAME, __version__, dcs, search
+from . import AUTHOR, NAME, dcs, search
+from .tui import lean
 
 
 def pick(dictionaries: list[dcs.Dictionary], wanted: list[str] | None) -> list[dcs.Dictionary]:
@@ -49,8 +50,7 @@ def main(argv: list[str] | None = None) -> None:
         epilog="Examples: lexis · lexis serendipity · lexis -d french chat · lexis -p lexis",
     )
     ap.add_argument("words", nargs="*", metavar="WORD", help="word or phrase to look up")
-    ap.add_argument("-V", "--version", action="version",
-                    version=f"{NAME} {__version__} (lexis) by {AUTHOR}")
+    ap.add_argument("-V", "--version", action="store_true", help="show the version and exit")
     ap.add_argument("-p", "--plain", action="store_true",
                     help="print the entries instead of opening the TUI (the default when piped)")
     ap.add_argument("-j", "--json", action="store_true",
@@ -62,7 +62,15 @@ def main(argv: list[str] | None = None) -> None:
                          "identifiers; says so if none is enabled")
     ap.add_argument("-l", "--list", action="store_true", help="list the enabled dictionaries")
     args = ap.parse_args(argv)
+    if args.version:
+        from . import __version__  # not at the top: see __init__.py
+
+        print(f"{NAME} {__version__} (lexis) by {AUTHOR}")
+        return
     query = " ".join(args.words).strip()
+    tui = not (args.plain or args.json or args.list) and sys.stdout.isatty()
+    if argv is None and tui:
+        lean.relaunch()
 
     try:
         enabled = dcs.active_dictionaries()
@@ -88,7 +96,7 @@ def main(argv: list[str] | None = None) -> None:
         print_json(dictionaries, query)
         return
 
-    if not args.plain and sys.stdout.isatty():
+    if tui:
         from .tui.app import LexisApp
         LexisApp(dictionaries, query=query, notice=notice).run()
         return

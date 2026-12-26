@@ -140,6 +140,16 @@ returns from conj), so captures show "Lexis", not the command.
   box is set under `box.prevent(Input.Changed)`, or the debounce would search every
   dictionary and undo the language restriction.
 
+- **Footer:** `tui/footer.py` (`KeyFooter`, same file in all the sibling apps) replaces Textual's
+  `Footer`, which keeps every key it ever showed: a leak at each `refresh_bindings` or focus change (tested). It also empties a Textual cache that keeps
+  the drawn lines of the last 1024 widgets, gone or not (30 MB in conj).
+- **Memory:** Apple's `DCSRecordCopyData` loses about 1.2 KB per call in some dictionaries (the Multidictionnaire),
+  though we release what it returns, with or without an autorelease pool. Too little to matter for searches typed by
+  hand. Measure with the physical footprint: RSS also counts the mapped dictionary files, and always climbs.
+- **Memory mode:** `tui/lean.py` (same file in all the sibling apps; user, 2026-12-25): the TUI starts itself
+  again, once, with `MallocSpaceEfficient=1`, which macOS's malloc reads only as a program starts. After some use
+  it takes 55 MB, not 91, for about 25 ms at start. Hence no heavy import at the top of `cli.py`, and a lazy
+  `__version__` (`__init__.py`); both tested. Apple's dictionary code leaves many gaps: it gains the most here.
 - **Non-Latin keyboard layouts** (`tui/layout.py`, same file in both apps): `App.on_event`
   sees every key first; outside an Input it rewrites a non-Latin letter to the Latin key
   at the same position. Like vim's langmap. Layouts disagree (й is q on ЙЦУКЕН, j on

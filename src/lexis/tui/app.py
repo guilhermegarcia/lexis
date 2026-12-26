@@ -17,12 +17,13 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.timer import Timer
-from textual.widgets import Footer, Input, OptionList, Static
+from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from .. import AUTHOR, NAME, WEBSITE, __version__, dcs, link, search
 from ..render import render_record
 from .entry import EntryView
+from .footer import KeyFooter
 from .layout import latin
 from .menu import MENU_SCREENS, MenuItem, MenuScreen, ThemeScreen
 
@@ -140,7 +141,7 @@ class LexisApp(App):
                 yield Static(id="dict-title")
                 yield EntryView(id="entry")
         # Compact, and Ctrl-p listed on the help page instead, so the keys fit 80 columns.
-        yield Footer(compact=True, show_command_palette=False)
+        yield KeyFooter(compact=True, show_command_palette=False)
 
     def _set_window_title(self) -> None:
         """Name the terminal window after the app (OSC 2), not the shell command."""
